@@ -465,7 +465,11 @@ $("#st-go").onclick = () => {
   if (activite === "agricole") constats.push(alerte(`<b>Activité agricole.</b> La comparaison des
     formes générales est conçue pour les activités commerciales et libérales. Pour une
     installation agricole, la chambre d'agriculture est l'interlocuteur de référence.`));
-  if (entreprise) constats.push(alerte(`<b>TVA.</b> ${TVA[$("#st-clients").value]}`));
+  if (entreprise) constats.push(alerte(m.depasseTva
+    ? `<b>TVA.</b> Votre chiffre d'affaires prévu dépasse le seuil de la franchise en base
+      (${eur(m.seuilTva)} pour votre activité) : vous facturerez la TVA, quelle que soit la forme
+      choisie, et récupérerez celle de vos achats.`
+    : `<b>TVA.</b> ${TVA[$("#st-clients").value]}`));
 
   $("#st-out").innerHTML = `
     <div class="result">

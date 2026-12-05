@@ -346,7 +346,7 @@ export function orienter(s, m = {}) {
 
   /* 2. Plafonds du régime micro — seulement si le paramètre est vérifié. */
   if (m.depasseSeuil === true) {
-    exclure(["micro"], "Le chiffre d'affaires prévu dépasse le plafond du régime micro pour votre catégorie d'activité.");
+    exclure(["micro"], "Le chiffre d'affaires prévu en régime de croisière dépasse le plafond du régime micro pour votre catégorie : un dépassement deux années de suite fait basculer au régime réel.");
   }
   if (m.reelPlusFavorable === true) {
     moins(["micro"], 2, "Vos charges dépassent l'abattement forfaitaire : le régime micro vous ferait payer sur un bénéfice supérieur au bénéfice réel.");
