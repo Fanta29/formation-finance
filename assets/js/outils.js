@@ -137,7 +137,7 @@ $("#app").innerHTML = `
       </div>
       <div>
         <label for="st-net">Revenu que vous voulez en tirer
-          <span class="hint">Par an, net en poche</span></label>
+          <span class="hint">Par an, net en poche ; à plusieurs, pour l'ensemble des associés</span></label>
         <input type="number" id="st-net" value="30000" min="0" step="1000">
       </div>
       <div>
@@ -401,6 +401,11 @@ $("#st-go").onclick = () => {
 
   const prioritaires = liste.filter(f => f.verdict === "priorite").map(f => f.nom);
   const tete = prioritaires.length ? prioritaires.join(" · ") : "aucune ne se détache";
+  const associes = $("#st-assoc").value === "1";
+  /* Profession réglementée : le régime micro-social n'est ouvert qu'aux
+     professionnels relevant de certaines caisses ; les cotisations (et donc le
+     versement libératoire, qui suppose le micro-social) ne se chiffrent pas ici. */
+  const caisse = activite === "reglementee";
 
   /* --- ce qui se chiffre avec les paramètres vérifiés --- */
   const chiffres = [
@@ -415,8 +420,10 @@ $("#st-go").onclick = () => {
       : `${eur(m.seuil)} · ${m.depasseSeuil ? "dépassé" : "respecté"}`],
     ["Abattement forfaitaire pour frais", m.abattement === null ? NC : pct(m.abattement)],
     ["Bénéfice imposable forfaitaire", m.baseImposable === null ? NC : eur(m.baseImposable)],
-    ["Cotisations sociales sur le chiffre d'affaires", m.cotisations === null ? NC : eur(m.cotisations)],
-    ["Versement libératoire, si vous y avez droit", m.versementLiberatoire === null ? NC : eur(m.versementLiberatoire)],
+    ["Cotisations sociales sur le chiffre d'affaires", caisse ? "selon votre caisse"
+      : m.cotisations === null ? NC : eur(m.cotisations)],
+    ["Versement libératoire, si vous y avez droit", caisse ? "selon votre caisse"
+      : m.versementLiberatoire === null ? NC : eur(m.versementLiberatoire)],
     ["Seuil de la franchise en base de TVA", m.seuilTva === null ? NC
       : `${eur(m.seuilTva)} · ${m.depasseTva ? "dépassé" : "respecté"}`]
   ];
@@ -446,7 +453,11 @@ $("#st-go").onclick = () => {
       couverture du régime général acquis. Il suppose remplies les conditions du taux réduit d'IS
       (chiffre d'affaires, capital entièrement libéré, détention par des personnes physiques) et
       ignore la dotation à la réserve légale. Pour un gérant majoritaire de SARL ou d'EURL, une
-      partie des dividendes supporterait en plus des cotisations sociales.`);
+      partie des dividendes supporterait en plus des cotisations sociales.${caisse
+        ? " Dans une société d'exercice libéral, une partie des dividendes des associés qui y exercent peut également être soumise aux cotisations sociales : à vérifier auprès de votre caisse."
+        : ""}${$("#st-invest").checked
+        ? " Si des investisseurs personnes morales (fonds, sociétés) détiennent une part importante du capital, la condition de détention du taux réduit peut ne plus être remplie : tout le bénéfice serait alors taxé au taux normal."
+        : ""}${associes ? " À plusieurs, le dividende se partage entre associés selon leurs droits." : ""}`);
   }
 
   const constats = [];
@@ -454,6 +465,10 @@ $("#st-go").onclick = () => {
     nets par an, pour un bénéfice prévu de ${eur(benefice)} avant cotisations et impôts. Aucune
     forme juridique ne comble cet écart : c'est le chiffre d'affaires ou les charges qu'il faut
     revoir.`));
+  if ($("#st-are").checked) constats.push(alerte(`<b>Allocation chômage.</b> Deux voies existent
+    en principe : conserver l'ARE chaque mois, réduite selon les revenus de l'activité, ou demander
+    le versement d'une partie des droits restants en capital (ARCE). Le choix se fait avec
+    France Travail ; ses règles ne sont pas modélisées ici.`));
   if (activite === "reglementee") constats.push(alerte(`<b>Profession réglementée.</b> Votre ordre
     peut imposer ou interdire certaines formes (SEL, SCP…) et limiter l'accès à certains régimes.
     Renseignez-vous auprès de lui avant toute démarche : la comparaison ci-dessous ne tient pas
@@ -476,15 +491,27 @@ $("#st-go").onclick = () => {
       <div class="head"><span class="k">Formes à examiner en priorité</span><span class="v">${tete}</span></div>
       ${lignes(chiffres)}
     </div>
+    ${prioritaires.length ? "" : `<p class="muted">Aucune forme ne se détache : les critères cochés ne
+      départagent pas les formes compatibles avec votre projet. Lisez leurs points forts et faibles
+      ci-dessous, ou précisez ce qui compte pour vous (réserve de bénéfices, protection sociale,
+      investisseurs…).</p>`}
     ${constats.join("")}
     <div class="statuts">${liste.map(carteForme).join("")}</div>
 
     ${entreprise ? `<h3>Ce qui se chiffre</h3>
     <div class="result">
-      <div class="head"><span class="k">Régime micro</span><span class="v">${m.cotisations === null ? "non chiffré" : eur(m.cotisations) + " de cotisations"}</span></div>
+      <div class="head"><span class="k">Régime micro</span><span class="v">${caisse ? (m.baseImposable === null ? "non chiffré" : eur(m.baseImposable) + " imposables")
+        : m.cotisations === null ? "non chiffré" : eur(m.cotisations) + " de cotisations"}</span></div>
       ${lignes(micro)}
     </div>
-    ${m.cotisations === null ? alerte(`<b>Pourquoi « non chiffré ».</b> Les plafonds, abattements et
+    ${caisse ? alerte(`<b>Profession réglementée.</b> Le régime micro-social, qui calcule les
+      cotisations sur le chiffre d'affaires et ouvre le versement libératoire, n'est accessible
+      qu'aux professionnels relevant de certaines caisses de retraite. Vos cotisations dépendent de
+      votre caisse : elles ne sont pas chiffrées ici.`) : activite === "bnc" && m.cotisations !== null
+      ? alerte(`<b>Profession libérale.</b> Le taux appliqué est celui des professions libérales
+      relevant de la sécurité sociale des indépendants ; si votre activité relève de la CIPAV,
+      le taux est différent (voir le registre des paramètres).`) : ""}
+    ${!caisse && m.cotisations === null ? alerte(`<b>Pourquoi « non chiffré ».</b> Les plafonds, abattements et
       taux du régime micro n'ont pas encore été vérifiés à la source officielle pour ${MILLESIME.annee}.
       Le site refuse de calculer avec un chiffre non vérifié : le détail apparaîtra ici dès que le
       registre public des paramètres les aura confirmés.`) : ""}
@@ -494,13 +521,17 @@ $("#st-go").onclick = () => {
       "micro_versement_liberatoire", "tva_franchise_seuils")}
     ${millesime()}
 
-    ${alerte(`<b>Ce que ce simulateur ne fait pas.</b> Il ne calcule ni les cotisations sociales d'un
-      indépendant, ni celles d'un dirigeant assimilé salarié, ni l'impôt sur le revenu d'un bénéfice
-      imposé à votre nom : ces calculs reposent sur des barèmes sociaux qui ne figurent pas encore
-      au registre vérifié du site. Il ignore la cotisation foncière des entreprises, la réserve
-      légale, le statut du conjoint, les aides à la création (dont l'exonération partielle de
-      début d'activité, ACRE), les régimes sectoriels (agriculture, meublés de tourisme…) et les
-      règles propres à chaque profession. Le classement résulte d'une grille de critères,
+    ${alerte(`<b>Ce que ce simulateur ne fait pas.</b> Hors régime micro, il ne calcule ni les
+      cotisations sociales d'un indépendant, ni celles d'un dirigeant assimilé salarié, ni l'impôt
+      sur le revenu d'un bénéfice imposé à votre nom : ces calculs reposent sur des barèmes sociaux
+      qui ne figurent pas encore au registre vérifié du site. Pour le régime micro, il ne traite ni
+      l'activité mixte (vente et services), qui obéit à des plafonds combinés, ni le plafond réduit
+      au prorata la première année, ni l'abattement minimal, ni les activités exclues du régime
+      (vérifiez la vôtre). Il applique les seuils généraux de franchise de TVA, et non les seuils
+      particuliers de certaines professions (avocats, artistes-auteurs). Il ignore la cotisation
+      foncière des entreprises, la réserve légale, le statut du conjoint, la SARL de famille, les
+      aides à la création (dont l'exonération partielle de début d'activité, ACRE), les régimes
+      sectoriels (agriculture, meublés de tourisme…) et les règles propres à chaque profession. Le classement résulte d'une grille de critères,
       détaillée forme par forme ci-dessus : il ordonne les questions à poser, il ne vaut pas
       recommandation.`)}
     ${alerte(`<b>Un choix réversible, à un coût.</b> On peut passer du régime micro au réel, apporter

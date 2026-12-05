@@ -163,6 +163,26 @@ export const PARTICULIERES = {
       "Rien ne se capitalise dans une structure à vous : ni réserve, ni clientèle cessible."
     ]
   },
+  cae: {
+    nom: "Coopérative d'activité et d'emploi",
+    sous: "CAE — entrepreneur salarié d'une coopérative",
+    court: "Vous exercez votre propre activité au sein d'une coopérative qui vous salarie ; ouverte aussi au commerce et à l'artisanat, selon les coopératives.",
+    resume: "Vous développez votre propre activité, mais au sein d'une coopérative qui l'héberge : elle facture, tient la comptabilité et vous verse un salaire tiré de votre chiffre d'affaires. Vous avez vocation à en devenir associé.",
+    fiscal: "Salaire, imposé à l'impôt sur le revenu comme tout salaire.",
+    social: "Entrepreneur salarié : régime général, assurance chômage comprise.",
+    avantages: [
+      "Statut de salarié sans créer d'entreprise.",
+      "Ouverte à des activités variées, commerce et artisanat compris, selon les coopératives.",
+      "Gestion mutualisée (facturation, comptabilité, assurances) et accompagnement.",
+      "Possibilité de devenir associé et de participer aux décisions de la coopérative."
+    ],
+    inconvenients: [
+      "Contribution prélevée sur le chiffre d'affaires pour financer la coopérative.",
+      "Cotisations salariales et patronales sur le revenu versé : à chiffre d'affaires égal, le revenu net est plus faible qu'en micro-entreprise.",
+      "Le projet doit être accepté par la coopérative ; toutes n'accueillent pas toutes les activités.",
+      "Pas de structure propre à céder le jour où l'activité s'arrête."
+    ]
+  },
   sel: {
     nom: "Société d'exercice libéral",
     sous: "SELARL, SELAS… — professions libérales réglementées",
@@ -208,7 +228,8 @@ export const PARTICULIERES = {
     avantages: [
       "Gouvernance démocratique : le pouvoir ne dépend pas du capital détenu.",
       "Réserves impartageables qui renforcent durablement les fonds propres.",
-      "Accompagnement possible par le réseau des SCOP."
+      "Accompagnement possible par le réseau des SCOP.",
+      "Variante, la SCIC (société coopérative d'intérêt collectif) associe aussi clients, bénévoles ou collectivités, et pas seulement les salariés."
     ],
     inconvenients: [
       "Rémunération du capital limitée, parts remboursées sans plus-value : peu attractive pour un investisseur.",
@@ -374,12 +395,14 @@ export function orienter(s, m = {}) {
   if (s.tmiHaute) {
     moins(["micro", "ei_reel"], 1, "Le bénéfice s'ajoute à vos autres revenus et serait taxé à votre taux marginal, supérieur au taux réduit de l'impôt sur les sociétés.");
     plus(["sasu", "sas", "sarl"], 1, "L'impôt sur les sociétés découple l'imposition du bénéfice de votre taux marginal personnel.");
+    res.micro.contre.push("Le versement libératoire est réservé aux foyers dont le revenu par part ne dépasse pas la deuxième tranche du barème : avec un taux marginal plus élevé, il est probablement hors d'atteinte (la condition s'apprécie sur le revenu fiscal de référence de l'avant-dernière année).");
   }
 
   /* 6. Allocation chômage. */
   if (s.are) {
-    plus(ASSIMILES, 1, "Un président qui ne se rémunère pas ne déclare pas de revenu d'activité et ne paie aucune cotisation ; l'effet sur l'ARE se vérifie auprès de France Travail.");
-    INDEPENDANTS.forEach(k => res[k].contre.push("Les revenus d'activité d'un indépendant réduisent l'ARE versée, selon les règles de France Travail."));
+    plus(ASSIMILES, 1, "Un président qui ne se rémunère pas n'a pas de revenu d'activité à déclarer et ne paie aucune cotisation : c'est la situation la plus simple pour conserver l'ARE, à confirmer auprès de France Travail.");
+    res.eurl.contre.push("Un gérant d'EURL à l'IS qui ne se rémunère pas n'a pas de revenu d'activité, mais reste redevable de cotisations minimales ; à l'IR, tout le bénéfice compte comme revenu.");
+    ["micro", "ei_reel"].forEach(k => res[k].contre.push("Les revenus de l'activité réduisent l'ARE versée, selon les règles de France Travail."));
   }
 
   /* 7. Protection sociale. */
@@ -387,7 +410,8 @@ export function orienter(s, m = {}) {
     plus(ASSIMILES, 2, "Dirigeant assimilé salarié : régime général, avec retraite complémentaire et prévoyance du salarié (hors assurance chômage).");
     plus(["sarl"], 1, "Un gérant minoritaire ou égalitaire de SARL relève aussi du régime général.");
     moins(["eurl", "ei_reel"], 1, "Protection sociale d'indépendant, moins étendue que celle du régime général.");
-    moins(["micro"], 2, "Droits sociaux proportionnels au chiffre d'affaires : faibles si l'activité l'est.");
+    if (s.complement) res.micro.contre.push("Droits sociaux proportionnels au chiffre d'affaires ; votre emploi salarié vous assure par ailleurs la protection du régime général.");
+    else moins(["micro"], 2, "Droits sociaux proportionnels au chiffre d'affaires : faibles si l'activité l'est.");
   }
 
   /* 8. Investissements, stocks, emprunts. */
@@ -400,6 +424,7 @@ export function orienter(s, m = {}) {
   /* 9. Activité d'appoint. */
   if (s.complement) {
     plus(["micro"], 3, "Conçue pour démarrer ou exercer une activité d'appoint : aucune charge fixe, aucune cotisation sans chiffre d'affaires.");
+    res.micro.contre.push("Vérifiez votre contrat de travail (clause d'exclusivité, obligation de loyauté envers l'employeur) ; un agent public relève de règles de cumul propres.");
     moins(IS, 1, "Une société a des coûts fixes (comptabilité, comptes annuels, formalités) lourds pour une activité d'appoint.");
   }
 
@@ -417,9 +442,21 @@ export function orienter(s, m = {}) {
   const ecarter = (k, txt) => { sp[k].actif = true; sp[k].exclue = sp[k].exclue || txt; };
   const TOUTES = SEUL.concat(PLUSIEURS);
 
+  if (s.salarie && ["vente", "services", "bnc", "reglementee"].includes(s.activite)) {
+    if (s.associes) ecarter("cae", "Une CAE accueille chaque entrepreneur pour sa propre activité : un projet à plusieurs fondateurs relève d'une société, éventuellement coopérative (SCOP).");
+    else {
+      act("cae", s.activite === "vente" ? 3 : 2, s.activite === "vente"
+        ? "Vous gardez un statut de salarié pour une activité de vente : la coopérative d'activité et d'emploi le permet, là où le portage ne le permet pas."
+        : "Vous gardez un statut de salarié tout en développant votre propre activité, avec une gestion mutualisée.");
+      if (s.protection) act("cae", 1, "Protection sociale complète du salarié, assurance chômage comprise.");
+      if (s.reserve) contre("cae", 1, "Rien ne reste dans une structure à vous : le chiffre d'affaires finance votre salaire et la coopérative.");
+      if (s.activite === "reglementee") contre("cae", 2, "Une profession réglementée s'exerce dans les formes prévues par son ordre : vérifiez qu'une CAE vous est ouverte.");
+    }
+  }
+
   if (s.salarie) {
     if (s.activite === "vente") {
-      ecarter("portage", "Le portage salarial concerne des prestations de services : la vente de marchandises en est exclue.");
+      ecarter("portage", "Le portage salarial concerne des prestations de services : la vente de marchandises en est exclue. Voir plutôt la coopérative d'activité et d'emploi.");
     } else if (s.associes) {
       ecarter("portage", "Le portage salarial est une relation individuelle entre un consultant et la société de portage : il ne permet pas de s'associer.");
     } else {
@@ -439,7 +476,7 @@ export function orienter(s, m = {}) {
       act("scp", 1, "Vous êtes plusieurs professionnels : la SCP organise l'exercice en commun.");
       if (s.reserve) contre("scp", 1, "Le bénéfice est imposé au nom des associés, même s'il reste dans la société.");
     }
-    moins(["eurl", "sasu", "sarl", "sas"], 1, "Pour une profession réglementée, l'exercice en société passe en général par une société d'exercice libéral (SELARL, SELAS…) : voir cette forme.");
+    moins(["eurl", "sasu", "sarl", "sas"], 3, "Pour une profession réglementée, l'exercice en société passe en général par une société d'exercice libéral (SELARL, SELAS…), la version « libérale » de cette forme : voir cette carte.");
   }
 
   if (s.coop) {
