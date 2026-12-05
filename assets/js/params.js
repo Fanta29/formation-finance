@@ -325,7 +325,7 @@ export const P = {
     base: "CGI art. 777, Tableau I", doctrine: "BOI-ENR-DMTG-10-50-30",
     source: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000030061736",
     verifieLe: "2026-08-16", statut: "confirme",
-    note: "Barème marginal appliqué à la part nette taxable APRÈS abattement. 7 tranches, gelées jusqu'au 31/12/2028. Tableaux II (époux/PACS) et III (collatéraux/non-parents) non inclus."
+    note: "Barème marginal appliqué à la part nette taxable APRÈS abattement. 7 tranches. Tableaux II (époux/PACS) et III (collatéraux/non-parents) non inclus."
   },
   av_abattement_rachat: {
     libelle: "Abattement annuel sur les rachats d'assurance-vie après 8 ans",
