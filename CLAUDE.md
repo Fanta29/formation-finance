@@ -84,11 +84,12 @@ millésime — sauf si le cours cite des chiffres dans son texte (voir § 4).
 ## 3. Architecture
 
 ```
-index.html                    accueil : une seule fenêtre, sans défilement, pyramide 3D
+index.html                    accueil : pyramide 3D traversée au défilement, puis les trois branches
 cours.html  qcm.html  outils.html  parametres.html  mentions-legales.html
 assets/css/app.css            feuille de style unique
 assets/js/params.js           registre des paramètres fiscaux  ← le cœur
 assets/js/calculs.js          moteur de calcul pur, sans DOM, testable en Node
+assets/js/statuts.js          grille de lecture des formes d'entreprise (pur, sans chiffre)
 assets/js/ui.js               en-tête, pied de page, formats, cartouches de source
 assets/js/store.js            progression locale (localStorage)
 assets/js/pyramide.js         objet 3D de l'accueil (canvas, sans dépendance)

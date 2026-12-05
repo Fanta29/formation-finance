@@ -396,6 +396,75 @@ export const P = {
     verifieLe: null, statut: "a_verifier",
     note: "Régime modifié à plusieurs reprises depuis 2024 (meublés de tourisme) : distinguer meublé classique, meublé de tourisme classé et non classé."
   },
+  /* Régime micro (micro-entreprise). Les cinq entrées ci-dessous ont été
+     vérifiées le 2026-12-05 (statut « confirme ») ; elles restent placées ici,
+     à côté du commentaire qui fixe leur forme. Le simulateur de choix du statut sait
+     déjà les employer : dès qu'une entrée passe à « confirme », le contrôle
+     du plafond, la comparaison abattement / charges réelles et le chiffrage
+     des cotisations s'affichent sans autre modification du code.
+     Formes attendues de `valeur` (clés lues par calculs.js) :
+       micro_seuils_ca             { vente, services, bnc }   en € de CA
+       micro_abattements           { vente, services, bnc }   en fraction du CA
+       micro_taux_cotisations      { vente, services, bnc }   en fraction du CA
+       micro_versement_liberatoire { vente, services, bnc }   en fraction du CA
+       tva_franchise_seuils        { vente, services, bnc }   en € de CA
+     Les trois catégories : vente de marchandises (BIC), prestations de
+     services (BIC), activités non commerciales (BNC). Chaque clé porte la
+     valeur relevée pour sa catégorie, même si deux catégories partagent le
+     même chiffre : le code ne présume d'aucune équivalence.                  */
+  micro_seuils_ca: {
+    libelle: "Micro-entreprise : plafonds de chiffre d'affaires",
+    valeur: { vente: 203100, services: 83600, bnc: 83600 },
+    unite: "€",
+    base: "CGI art. 50-0, 1 (micro-BIC) et art. 102 ter, 1 (micro-BNC) — articles cités par le BOFiP et service-public ; texte Légifrance non consulté (accès refusé depuis l'environnement de vérification)",
+    doctrine: "BOI-BAREME-000044 (version du 19/08/2026), I-A, I-C et III",
+    source: "https://entreprendre.service-public.gouv.fr/vosdroits/F32353",
+    verifieLe: "2026-12-05",
+    statut: "confirme",
+    note: "Seuils applicables pour les années 2026 à 2028 (BOFiP), appréciés sur le chiffre d'affaires HT de N-1 ou N-2. Vente de marchandises et fourniture de logement : 203 100 € ; prestations de services BIC (y compris location meublée de longue durée) : 83 600 € ; BNC : 83 600 €. Seuils 2025 pour mémoire : 188 700 € et 77 700 €. Meublés de tourisme : seuils propres (83 600 € classés et chambres d'hôtes, 15 000 € non classés), non couverts ici. Activité mixte : CA global ≤ 203 100 € ET CA de services ≤ 83 600 €. Sortie du régime : seulement si le seuil est dépassé deux années consécutives (N-1 et N-2) ; le passage au régime réel a lieu le 1er janvier de l'année qui suit la deuxième année de dépassement. Un seul dépassement n'entraîne pas la sortie. Seuil proratisé l'année de création. Recoupé avec BOFiP BOI-BAREME-000044 (https://bofip.impots.gouv.fr/bofip/14069-PGP.html/identifiant=BOI-BAREME-000044-20260819), service-public F37353 et autoentrepreneur.urssaf.fr (« L'essentiel du statut »)."
+  },
+  micro_abattements: {
+    libelle: "Micro-entreprise : abattements forfaitaires pour frais",
+    valeur: { vente: 0.71, services: 0.50, bnc: 0.34 },
+    base: "CGI art. 50-0, 1 (micro-BIC, abattements prévus pour les revenus perçus à compter du 1er janvier 2025) et art. 102 ter, 1, premier alinéa (micro-BNC) — articles cités par le BOFiP ; texte Légifrance non consulté",
+    doctrine: "BOI-BIC-DECLA-20 § 10 (version du 19/08/2026) · BOI-BNC-DECLA-20-20 (version du 19/08/2026)",
+    source: "https://entreprendre.service-public.gouv.fr/vosdroits/F23267",
+    verifieLe: "2026-12-05",
+    statut: "confirme",
+    note: "Taux appliqués au chiffre d'affaires HT (ou aux recettes) : 71 % vente de marchandises et fourniture de logement (hors location meublée) ; 50 % autres activités BIC, dont les prestations de services ; 34 % BNC. Minimum d'abattement : 305 € (porté à 610 € en cas d'activité mixte, selon service-public F23267). LIMITE : le simulateur applique le taux sans ce minimum, ce qui n'a d'effet que pour de très petits chiffres d'affaires. Meublés de tourisme : taux propres (50 % classés et chambres d'hôtes, 30 % non classés pour les revenus 2025), non couverts ici. Recoupé avec BOFiP BOI-BIC-DECLA-20 (https://bofip.impots.gouv.fr/bofip/1884-PGP.html) et BOI-BNC-DECLA-20-20 (https://bofip.impots.gouv.fr/bofip/4802-PGP.html)."
+  },
+  micro_taux_cotisations: {
+    libelle: "Micro-entreprise : taux global de cotisations sociales",
+    valeur: { vente: 0.123, services: 0.212, bnc: 0.256 },
+    base: "CSS art. L. 613-7 à L. 613-10 et art. D. 613-4 — articles cités par service-public et l'Urssaf ; texte Légifrance non consulté (accès refusé depuis l'environnement de vérification)",
+    doctrine: null,
+    source: "https://entreprendre.service-public.gouv.fr/vosdroits/F37353",
+    verifieLe: "2026-12-05",
+    statut: "confirme",
+    note: "Taux 2026 appliqués au chiffre d'affaires encaissé : 12,3 % vente de marchandises et fourniture de logement ; 21,2 % prestations de services BIC (y compris location meublée d'habitation et chambres d'hôtes) ; 25,6 % BNC des professions libérales non réglementées affiliées au régime général (SSI), en vigueur depuis le 1er janvier 2026 (24,6 % en 2025). CIPAV : taux différent, 23,2 % depuis le 1er juillet 2024 — non retenu ici. Meublés de tourisme classés : 6 %. Aucun changement de ces taux en cours d'année 2026 relevé dans les sources lues. ATTENTION : une actualité Urssaf du 10 juillet 2024 annonçait 26,1 % au 1er janvier 2026 pour les BNC ; elle est contredite par les publications Urssaf de 2026 (actualité mise à jour le 30 janvier 2026, avis d'incident du 10 février 2026 : « est passé de 24,6 % à 25,6 % ») et par service-public F36232 et F37353. Hors contribution à la formation professionnelle, hors ACRE (dont les taux réduits changent au 1er juillet 2026, non vérifiés ici) et hors DROM. Recoupé avec https://www.urssaf.fr/accueil/actualites/taux-cotisations-autoentrepeneur.html et autoentrepreneur.urssaf.fr (« L'essentiel du statut »)."
+  },
+  micro_versement_liberatoire: {
+    libelle: "Micro-entreprise : versement libératoire de l'impôt sur le revenu",
+    valeur: { vente: 0.01, services: 0.017, bnc: 0.022 },
+    base: "CGI art. 151-0 — article cité par le BOFiP et service-public ; texte Légifrance non consulté",
+    doctrine: "BOI-BIC-DECLA-10-40-20 § 80 (taux) et BOI-BIC-DECLA-10-40-10 (conditions), versions du 01/06/2018 toujours en vigueur",
+    source: "https://entreprendre.service-public.gouv.fr/vosdroits/F23267",
+    verifieLe: "2026-12-05",
+    statut: "confirme",
+    note: "Taux appliqués au chiffre d'affaires HT : 1 % vente de marchandises et fourniture de logement ; 1,7 % prestations de services BIC ; 2,2 % BNC. S'ajoutent aux cotisations sociales. Condition : le revenu fiscal de référence du foyer de l'avant-dernière année (N-2) doit être inférieur ou égal, par part de quotient familial, à la limite supérieure de la deuxième tranche du barème de l'impôt sur le revenu de l'année précédant celle de l'option (BOI-BIC-DECLA-10-40-10). Service-public F23267 chiffre ce seuil à 29 579 € pour une personne seule, dans le cadre d'une option déposée avant le 30 septembre 2026 pour une application aux revenus perçus à compter du 1er janvier 2027 ; ce montant correspond à la borne de la deuxième tranche du barème en vigueur en 2026 (voir ir_bareme). Le seuil applicable aux options prenant effet en 2026 n'a pas été vérifié. Recoupé avec BOFiP (https://bofip.impots.gouv.fr/bofip/4789-PGP.html) et autoentrepreneur.urssaf.fr (« L'essentiel du statut »)."
+  },
+  tva_franchise_seuils: {
+    libelle: "Franchise en base de TVA : seuils de chiffre d'affaires",
+    valeur: { vente: 85000, services: 37500, bnc: 37500 },
+    unite: "€",
+    base: "CGI art. 293 B, I (tableau) et art. 293 D — articles cités par le BOFiP ; texte Légifrance non consulté · LOI n° 2023-1322 du 29 décembre 2023 (art. 82) · LOI n° 2025-1044 du 3 novembre 2025 (art. 1), selon l'actualité BOFiP du 01/07/2026",
+    doctrine: "BOI-TVA-DECLA-40-10-10 (version du 01/07/2026)",
+    source: "https://bofip.impots.gouv.fr/bofip/849-PGP.html",
+    verifieLe: "2026-12-05",
+    statut: "confirme",
+    note: "Seuils de base, appréciés sur le CA HT de l'année civile précédente : 85 000 € pour les livraisons de biens, ventes à consommer sur place et hébergement ; 37 500 € pour les autres prestations de services. Clé bnc : le BOFiP précise que « le caractère commercial ou non commercial des opérations réalisées est sans incidence » — des prestations BNC relèvent donc du seuil de 37 500 € (service-public F21746 donne aussi 37 500 € pour les activités libérales, sauf avocat). Seuils majorés : 93 500 € et 41 250 € ; leur dépassement en cours d'année fait perdre la franchise dès le jour du dépassement ; un CA compris entre le seuil de base et le seuil majoré la fait perdre au 1er janvier suivant. Seuils particuliers non couverts : avocats (50 000 € / 55 000 € pour les activités réglementées) et auteurs-artistes (50 000 € / 55 000 €), 35 000 € / 38 500 € pour leurs autres activités. Réforme : la LF 2025 prévoyait un seuil unique de 25 000 € ; service-public indique que cette proposition « a été abandonnée » et que les seuils 2026 « restent inchangés » ; le BOFiP a intégré au 01/07/2026 la loi n° 2025-1044 du 3 novembre 2025. Recoupé avec service-public F21746 (https://entreprendre.service-public.gouv.fr/vosdroits/F21746) et autoentrepreneur.urssaf.fr."
+  },
+
   apport_cession: {
     libelle: "Apport-cession : quota et délai de réinvestissement",
     valeur: null, base: "CGI art. 150-0 B ter", doctrine: null, source: null,

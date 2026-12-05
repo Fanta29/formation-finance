@@ -1,7 +1,8 @@
 /* Vérification des calculs contre des cas de référence issus de sources publiées.
    À exécuter à chaque modification de params.js ou calculs.js :  node tools/verif-calculs.mjs */
-import { impotRevenu, baremeIR, parts, dividendes, plusValueImmo, abattementIR, abattementPS }
-  from "../assets/js/calculs.js";
+import { impotRevenu, baremeIR, parts, dividendes, plusValueImmo, abattementIR, abattementPS,
+  impotSocietes, societeDividendes, microEntreprise } from "../assets/js/calculs.js";
+import { orienter } from "../assets/js/statuts.js";
 
 let ko = 0;
 const r2 = n => Math.round(n * 100) / 100;
@@ -59,6 +60,41 @@ att("Plus-value brute", pv.brute, 71500, 0.01);
 att("Plus-value nette IR", pv.netteIR, 32890, 0.01);
 att("Plus-value nette PS", pv.nettePS, 60882.25, 0.5);
 att("Impôt total", pv.total, 16721, 1);
+
+console.log("\n--- Choix du statut : cohérence arithmétique et logique ---");
+// Ce ne sont PAS des cas publiés : des contrôles de cohérence recalculés à la main
+// à partir des paramètres du registre (IS 15 % jusqu'à 42 500 €, 25 % au-delà ;
+// PFU 31,4 %). Ils détectent une régression du code, pas une erreur de paramètre.
+// 42 500 × 15 % = 6 375 ; 57 500 × 25 % = 14 375 ; total 20 750.
+att("IS sur 100 000 € de bénéfice", impotSocietes(100000).impot, 20750, 0.01);
+att("IS sur 30 000 € (tout au taux réduit)", impotSocietes(30000).impot, 4500, 0.01);
+// 100 000 − 20 750 = 79 250 distribuables ; 30 000 / 0,686 = 43 731,78 bruts ; reste 35 518,22.
+const sd = societeDividendes(100000, 30000);
+att("Dividende brut pour 30 000 € nets", sd.brutNecessaire, 43731.78, 0.01);
+att("Net perçu", sd.net, 30000, 0.01);
+att("Bénéfice restant en société", sd.reserve, 35518.22, 0.01);
+att("Revenu hors d'atteinte détecté", societeDividendes(20000, 30000).suffisant ? 1 : 0, 0);
+// Régime micro — exemples publiés par service-public (vérifiés le 2026-12-05).
+// F23267 « Régime fiscal de la micro-entreprise » : vente, CA 175 000 € → bénéfice 50 750 € ;
+// prestation de services BIC, CA 65 000 € → 32 500 € ; activité libérale BNC, CA 65 000 € → 42 900 €.
+// https://entreprendre.service-public.gouv.fr/vosdroits/F23267
+att("Micro vente : base imposable (F23267)", microEntreprise("vente", 175000, 0).baseImposable, 50750, 0.01);
+att("Micro services BIC : base imposable (F23267)", microEntreprise("services", 65000, 0).baseImposable, 32500, 0.01);
+att("Micro BNC : base imposable (F23267)", microEntreprise("bnc", 65000, 0).baseImposable, 42900, 0.01);
+// F37353 « Régime micro-social » : CA mensuel de 3 500 € en vente → 3 500 × 12,3 % = 430,5 €.
+// https://entreprendre.service-public.gouv.fr/vosdroits/F37353
+att("Micro vente : cotisations sur 3 500 € (F37353)", microEntreprise("vente", 3500, 0).cotisations, 430.5, 0.01);
+const exclues = s => orienter(s).filter(f => f.verdict === "exclue").map(f => f.cle).sort().join(",");
+att("Seul : SARL et SAS exclues", exclues({ associes: false }) === "sarl,sas" ? 1 : 0, 1);
+att("À plusieurs : formes individuelles et unipersonnelles exclues",
+  exclues({ associes: true }) === "ei_reel,eurl,micro,sasu" ? 1 : 0, 1);
+
+const premiere = s => orienter(s)[0].cle;
+att("Projet coopératif à plusieurs : SCOP en tête", premiere({ associes: true, coop: true, activite: "services" }) === "scop" ? 1 : 0, 1);
+att("Location nue à plusieurs : SCI en tête", premiere({ associes: true, activite: "immobilier" }) === "sci" ? 1 : 0, 1);
+att("Profession réglementée : SEL en tête", premiere({ activite: "reglementee" }) === "sel" ? 1 : 0, 1);
+att("Rester salarié, services : portage en tête", premiere({ activite: "bnc", salarie: true }) === "portage" ? 1 : 0, 1);
+att("Portage écarté pour la vente", orienter({ activite: "vente", salarie: true }).find(f => f.cle === "portage").verdict === "exclue" ? 1 : 0, 1);
 
 console.log(ko === 0 ? "\nTOUS LES CONTRÔLES PASSENT\n" : `\n${ko} CONTRÔLE(S) EN ÉCHEC\n`);
 process.exit(ko === 0 ? 0 : 1);
