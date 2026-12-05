@@ -1,6 +1,6 @@
 /* calculs.js — moteur de calcul pur (aucun DOM, testable en Node).
    Tous les paramètres proviennent de params.js : aucun chiffre en dur ici. */
-import { P, exiger } from "./params.js";
+import { P, exiger, estUtilisable } from "./params.js";
 
 /* ------------------------------------------------------------------ IR --- */
 
@@ -158,6 +158,74 @@ export function plusValueImmo(o) {
     surtaxeApplicable: netteIR > 50000,
     forfaitTravauxApplique: o.travaux == null && eligibleForfaitTravaux,
     forfaitFraisApplique: o.fraisAcquisition == null
+  };
+}
+
+/* ------------------------------------------------- Choix du statut --- */
+
+/**
+ * Impôt sur les sociétés d'une PME : taux réduit jusqu'au plafond de bénéfice,
+ * taux normal au-delà. Les conditions du taux réduit (chiffre d'affaires,
+ * capital libéré, détention par des personnes physiques) sont supposées
+ * remplies : c'est à l'interface de le dire.
+ */
+export function impotSocietes(benefice) {
+  const normal = exiger("is_taux_normal");
+  const reduit = exiger("is_taux_reduit");
+  const b = Math.max(0, benefice);
+  const partReduite = Math.min(b, reduit.plafondBenefice);
+  const partNormale = b - partReduite;
+  const impot = partReduite * reduit.taux + partNormale * normal;
+  return { benefice: b, partReduite, partNormale, impot, tauxMoyen: b > 0 ? impot / b : 0 };
+}
+
+/**
+ * Société à l'IS dont l'associé se paie uniquement en dividendes, au PFU.
+ * Cherche le dividende brut qui laisse `netSouhaite` en poche, dans la limite
+ * du bénéfice après IS. Ne traite ni la réserve légale, ni les cotisations
+ * sociales qui frappent une partie des dividendes d'un gérant majoritaire de
+ * SARL ou d'EURL : le cas visé est celui d'une SAS ou d'une SASU.
+ */
+export function societeDividendes(benefice, netSouhaite) {
+  const is = impotSocietes(benefice);
+  const pfu = exiger("pfu_global").standard;
+  const distribuable = is.benefice - is.impot;
+  const brutNecessaire = Math.max(0, netSouhaite) / (1 - pfu);
+  const brut = Math.min(brutNecessaire, distribuable);
+  return {
+    ...is, pfu, distribuable, brutNecessaire, brut,
+    prelevement: brut * pfu,
+    net: brut * (1 - pfu),
+    reserve: distribuable - brut,
+    suffisant: brutNecessaire <= distribuable + 0.005
+  };
+}
+
+/**
+ * Régime micro : ce qui peut être chiffré avec les paramètres déjà vérifiés.
+ * Chaque bloc n'est calculé que si son paramètre est utilisable ; sinon la
+ * valeur reste `null` et l'interface affiche « non chiffré ». Le jour où un
+ * paramètre est confirmé dans params.js, le chiffrage apparaît sans autre
+ * modification.
+ * @param {"vente"|"services"|"bnc"} categorie
+ */
+export function microEntreprise(categorie, ca, charges) {
+  const v = cle => estUtilisable(cle) ? exiger(cle)[categorie] ?? null : null;
+  const seuil = v("micro_seuils_ca");
+  const abattement = v("micro_abattements");
+  const tauxCotis = v("micro_taux_cotisations");
+  const tauxVL = v("micro_versement_liberatoire");
+  const seuilTva = v("tva_franchise_seuils");
+  return {
+    categorie, ca, charges,
+    tauxCharges: ca > 0 ? charges / ca : null,
+    seuil, depasseSeuil: seuil === null ? null : ca > seuil,
+    abattement,
+    baseImposable: abattement === null ? null : ca * (1 - abattement),
+    reelPlusFavorable: abattement === null ? null : charges > ca * abattement,
+    cotisations: tauxCotis === null ? null : ca * tauxCotis,
+    versementLiberatoire: tauxVL === null ? null : ca * tauxVL,
+    seuilTva, depasseTva: seuilTva === null ? null : ca > seuilTva
   };
 }
 

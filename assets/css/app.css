@@ -219,6 +219,34 @@ button.btn.ghost:hover{background:var(--surface-2);color:var(--ink)}
   font-size:13.5px;margin:16px 0;border-radius:var(--r-s);color:var(--ink-2)}
 .alerte b{color:var(--warn)}
 
+/* ------------------------------------------- choix de la forme juridique --- */
+.form-sep{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--muted);margin:22px 0 2px;padding-top:16px;border-top:1px solid var(--line)}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 20px}
+.statuts{display:grid;gap:14px;margin-top:18px}
+.statut{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:18px 20px}
+.statut.exclue{background:var(--bg-2);opacity:.78}
+.statut .tete{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.statut h3{margin:0;font-size:19px}
+.statut .sous{color:var(--muted);font-size:13px;margin:2px 0 10px}
+.statut .resume{color:var(--ink-2);font-size:14.5px;margin:0 0 10px}
+.statut .regime{font-size:13px;color:var(--ink-2);margin:0 0 4px}
+.statut .regime b{color:var(--ink);font-weight:600}
+.statut h4{margin:16px 0 6px}
+.pour,.contre{list-style:none;margin:0;padding:0;font-size:14px}
+.pour li,.contre li{position:relative;padding:4px 0 4px 22px;color:var(--ink-2)}
+.pour li::before,.contre li::before{position:absolute;left:2px;top:4px;font-family:"JetBrains Mono",monospace;font-weight:600}
+.pour li::before{content:"+";color:var(--ok)}
+.contre li::before{content:"−";color:var(--ko)}
+.statut details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.statut summary{cursor:pointer;font-size:13px;color:var(--accent-2)}
+.statut details .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 24px;margin-top:8px}
+.chip.neutre{color:var(--ink-2);background:var(--surface-3)}
+.autres{list-style:none;margin:8px 0 0;padding:0;font-size:14px}
+.autres li{padding:9px 0;border-bottom:1px solid var(--line);color:var(--ink-2)}
+.autres li:last-child{border-bottom:0}
+.autres b{color:var(--ink)}
+
 /* ------------------------------------------------- cartouche de source --- */
 .source-tag{margin-top:14px;padding:15px 17px;background:var(--bg-2);border:1px solid var(--line);
   border-radius:var(--r-s);font-size:11.5px;line-height:1.7;color:var(--muted)}

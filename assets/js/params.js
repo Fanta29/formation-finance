@@ -396,6 +396,51 @@ export const P = {
     verifieLe: null, statut: "a_verifier",
     note: "Régime modifié à plusieurs reprises depuis 2024 (meublés de tourisme) : distinguer meublé classique, meublé de tourisme classé et non classé."
   },
+  /* Régime micro (micro-entreprise). Le simulateur de choix du statut sait
+     déjà les employer : dès qu'une entrée passe à « confirme », le contrôle
+     du plafond, la comparaison abattement / charges réelles et le chiffrage
+     des cotisations s'affichent sans autre modification du code.
+     Formes attendues de `valeur` (clés lues par calculs.js) :
+       micro_seuils_ca             { vente, services, bnc }   en € de CA
+       micro_abattements           { vente, services, bnc }   en fraction du CA
+       micro_taux_cotisations      { vente, services, bnc }   en fraction du CA
+       micro_versement_liberatoire { vente, services, bnc }   en fraction du CA
+       tva_franchise_seuils        { vente, services, bnc }   en € de CA
+     Les trois catégories : vente de marchandises (BIC), prestations de
+     services (BIC), activités non commerciales (BNC). Chaque clé porte la
+     valeur relevée pour sa catégorie, même si deux catégories partagent le
+     même chiffre : le code ne présume d'aucune équivalence.                  */
+  micro_seuils_ca: {
+    libelle: "Micro-entreprise : plafonds de chiffre d'affaires",
+    valeur: null, base: null, doctrine: null, source: null,
+    verifieLe: null, statut: "a_verifier",
+    note: "Deux plafonds : vente de marchandises et fourniture de logement d'une part, prestations de services d'autre part. Plafonds révisés périodiquement : relever ceux applicables à l'année, ainsi que la règle de sortie du régime en cas de dépassement. Base légale à relever dans le texte lors de la vérification."
+  },
+  micro_abattements: {
+    libelle: "Micro-entreprise : abattements forfaitaires pour frais",
+    valeur: null, base: null, doctrine: null, source: null,
+    verifieLe: null, statut: "a_verifier",
+    note: "Trois catégories : vente (BIC), prestations de services (BIC), activités non commerciales (BNC). Relever aussi le minimum d'abattement. Base légale à relever dans le texte lors de la vérification."
+  },
+  micro_taux_cotisations: {
+    libelle: "Micro-entreprise : taux global de cotisations sociales",
+    valeur: null, base: null, doctrine: null, source: null,
+    verifieLe: null, statut: "a_verifier",
+    note: "Taux appliqués au chiffre d'affaires encaissé. Ils ont été modifiés à plusieurs reprises, notamment pour les professions libérales : relever le taux applicable à la période, par catégorie, et distinguer les professions relevant de la CIPAV. Hors contribution à la formation professionnelle et hors ACRE."
+  },
+  micro_versement_liberatoire: {
+    libelle: "Micro-entreprise : versement libératoire de l'impôt sur le revenu",
+    valeur: null, base: null, doctrine: null, source: null,
+    verifieLe: null, statut: "a_verifier",
+    note: "Option soumise à une condition de revenu fiscal de référence de l'avant-dernière année (seuil par part à relever). Taux par catégorie, appliqués au chiffre d'affaires."
+  },
+  tva_franchise_seuils: {
+    libelle: "Franchise en base de TVA : seuils de chiffre d'affaires",
+    valeur: null, base: null, doctrine: null, source: null,
+    verifieLe: null, statut: "a_verifier",
+    note: "Les seuils ont fait l'objet de projets de réforme récents : vérifier dans le texte en vigueur les seuils de base et les seuils majorés applicables à l'année, pour la vente et pour les services."
+  },
+
   apport_cession: {
     libelle: "Apport-cession : quota et délai de réinvestissement",
     valeur: null, base: "CGI art. 150-0 B ter", doctrine: null, source: null,

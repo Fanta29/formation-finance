@@ -1,15 +1,16 @@
-/* outils.js — trois simulateurs. Chaque résultat est décomposé étape par étape
+/* outils.js — quatre simulateurs. Chaque résultat est décomposé étape par étape
    et porte le cartouche des paramètres utilisés. */
 import { chrome, $, eur, eur2, pct, sourceTag, alerte, millesime } from "./ui.js";
-import { impotRevenu, dividendes, plusValueImmo } from "./calculs.js";
-import { P } from "./params.js";
+import { impotRevenu, dividendes, plusValueImmo, societeDividendes, microEntreprise } from "./calculs.js";
+import { P, exiger, MILLESIME } from "./params.js";
+import { orienter, AUTRES_FORMES } from "./statuts.js";
 
 chrome();
 
 $("#app").innerHTML = `
   <div class="lede">
     <p class="eyebrow">Simulateurs</p>
-    <p class="h">Trois calculs, montrés étape par étape</p>
+    <p class="h">Quatre simulateurs, montrés étape par étape</p>
     <p>Ces outils servent à comprendre la mécanique, pas à produire une déclaration.
        Ils ne traitent que les cas généraux : les situations particulières sont signalées
        sous chaque résultat. Pour un chiffre officiel, utilisez le simulateur de la DGFiP.</p>
@@ -98,7 +99,92 @@ $("#app").innerHTML = `
       <span>Immeuble bâti (condition du forfait travaux)</span></label>
     <button class="btn" id="pv-go" style="margin-top:12px">Calculer la plus-value</button>
     <div id="pv-out"></div>
+  </section>
+
+  <!-- ---------------------------------------------- Forme d'entreprise -->
+  <section class="card" id="sec-statut">
+    <p class="eyebrow">Simulateur 4</p>
+    <h2 style="margin-top:0">Quelle forme pour créer votre entreprise ?</h2>
+    <p>Micro-entreprise, entreprise individuelle au réel, EURL, SASU, SARL ou SAS : décrivez votre
+       projet et votre situation, le simulateur indique pour chaque forme ce qui joue pour et
+       contre vous. C'est une grille de lecture pour préparer un rendez-vous avec un
+       expert-comptable, pas un conseil : il ne choisit pas à votre place.</p>
+
+    <p class="form-sep">Le projet</p>
+    <div class="form-grid">
+      <div>
+        <label for="st-act">Nature de l'activité</label>
+        <select id="st-act">
+          <option value="vente">Vente de marchandises (BIC)</option>
+          <option value="services" selected>Prestations de services commerciales ou artisanales (BIC)</option>
+          <option value="bnc">Profession libérale non réglementée (BNC)</option>
+          <option value="reglementee">Profession libérale réglementée (ordre professionnel)</option>
+        </select>
+      </div>
+      <div>
+        <label for="st-ca">Chiffre d'affaires annuel prévu
+          <span class="hint">Hors taxes, en régime de croisière</span></label>
+        <input type="number" id="st-ca" value="60000" min="0" step="1000">
+      </div>
+      <div>
+        <label for="st-charges">Charges annuelles prévues
+          <span class="hint">Achats, loyers, matériel… hors votre rémunération</span></label>
+        <input type="number" id="st-charges" value="12000" min="0" step="500">
+      </div>
+      <div>
+        <label for="st-net">Revenu que vous voulez en tirer
+          <span class="hint">Par an, net en poche</span></label>
+        <input type="number" id="st-net" value="30000" min="0" step="1000">
+      </div>
+      <div>
+        <label for="st-assoc">Fondateurs</label>
+        <select id="st-assoc">
+          <option value="0">Je crée seul</option>
+          <option value="1">Nous sommes plusieurs associés</option>
+        </select>
+      </div>
+      <div>
+        <label for="st-clients">Vos clients</label>
+        <select id="st-clients">
+          <option value="part">Surtout des particuliers</option>
+          <option value="pro">Surtout des entreprises</option>
+          <option value="mixte">Les deux</option>
+        </select>
+      </div>
+    </div>
+    <div class="checks">
+      <label class="check"><input type="checkbox" id="st-invest">
+        <span>J'envisage de faire entrer des investisseurs au capital</span></label>
+      <label class="check"><input type="checkbox" id="st-reserve">
+        <span>Je veux laisser une partie des bénéfices dans l'entreprise pour la développer</span></label>
+      <label class="check"><input type="checkbox" id="st-lourd">
+        <span>L'activité demande des investissements, du stock ou un emprunt</span></label>
+    </div>
+
+    <p class="form-sep">Votre situation</p>
+    <div class="form-grid">
+      <div>
+        <label for="st-tmi">Taux marginal de votre foyer, hors projet
+          <span class="hint">La dernière tranche atteinte par vos autres revenus</span></label>
+        <select id="st-tmi"></select>
+      </div>
+    </div>
+    <div class="checks">
+      <label class="check"><input type="checkbox" id="st-complement">
+        <span>Le projet complète un emploi salarié que je conserve</span></label>
+      <label class="check"><input type="checkbox" id="st-are">
+        <span>Je perçois l'allocation chômage (ARE)</span></label>
+      <label class="check"><input type="checkbox" id="st-protection">
+        <span>Une protection sociale étendue (retraite, prévoyance) est une priorité</span></label>
+    </div>
+    <button class="btn" id="st-go" style="margin-top:16px">Comparer les formes</button>
+    <div id="st-out"></div>
   </section>`;
+
+/* Les tranches du barème alimentent la liste des taux marginaux : aucun taux
+   n'est écrit dans la page. */
+$("#st-tmi").innerHTML = exiger("ir_bareme").map((t, i) =>
+  `<option value="${i}"${i === 1 ? " selected" : ""}>${pct(t.taux)}</option>`).join("");
 
 const lignes = arr => `<ul class="steps">${arr.map(([l, v, cls]) =>
   `<li class="${cls || ""}"><span class="lbl">${l}</span><span class="val">${v}</span></li>`).join("")}</ul>`;
@@ -228,4 +314,172 @@ $("#pv-go").onclick = () => {
       inférieure à 15 000 €, retraités sous conditions), abattements exceptionnels en zone
       tendue, régime des non-résidents, biens détenus en LMNP avec réintégration des
       amortissements, et cessions de terrains à bâtir.`));
+};
+
+/* ---------------------------------------------- Forme d'entreprise --- */
+const CHIP = { priorite: "ok", envisageable: "neutre", moins: "warn", exclue: "todo" };
+const puces = arr => arr.map(t => `<li>${t}</li>`).join("");
+const NC = "à vérifier";   // paramètre non confirmé : aucun chiffre affiché
+
+const TVA = {
+  part: `Face à des particuliers, la <b>franchise en base de TVA</b> — ouverte à toute forme
+    d'entreprise sous un seuil de chiffre d'affaires — permet de facturer sans TVA, donc moins
+    cher ou avec une meilleure marge. En contrepartie, la TVA payée sur vos achats n'est pas
+    récupérable.`,
+  pro: `Vos clients professionnels récupèrent en principe la TVA : vous y assujettir ne renchérit
+    pas vos prix pour eux, et vous permet de récupérer celle de vos achats. La
+    <b>franchise en base de TVA</b> présente alors peu d'intérêt.`,
+  mixte: `Avec une clientèle mixte, la <b>franchise en base de TVA</b> avantage vos prix auprès des
+    particuliers mais vous prive de la récupération de la TVA sur vos achats ; vos clients
+    professionnels, eux, y sont indifférents.`
+};
+
+function carteForme(f) {
+  let situation;
+  if (f.exclue) {
+    situation = `<h4>Pourquoi elle ne convient pas</h4><ul class="contre"><li>${f.exclue}</li></ul>`;
+  } else if (f.pour.length || f.contre.length) {
+    situation = `<h4>Dans votre situation</h4>`
+      + (f.pour.length ? `<ul class="pour">${puces(f.pour)}</ul>` : "")
+      + (f.contre.length ? `<ul class="contre">${puces(f.contre)}</ul>` : "");
+  } else {
+    situation = `<h4>Dans votre situation</h4>
+      <p class="regime">Aucun de vos critères ne la favorise ni ne la pénalise particulièrement.</p>`;
+  }
+  return `<article class="statut${f.exclue ? " exclue" : ""}">
+    <div class="tete"><h3>${f.nom}</h3><span class="chip ${CHIP[f.verdict]}">${f.verdictLabel}</span></div>
+    <p class="sous">${f.sous}</p>
+    <p class="resume">${f.resume}</p>
+    <p class="regime"><b>Impôt :</b> ${f.fiscal}</p>
+    <p class="regime"><b>Protection sociale :</b> ${f.social}</p>
+    ${situation}
+    <details><summary>Avantages et inconvénients en général</summary>
+      <div class="cols"><ul class="pour">${puces(f.avantages)}</ul><ul class="contre">${puces(f.inconvenients)}</ul></div>
+    </details>
+  </article>`;
+}
+
+$("#st-go").onclick = () => {
+  const val = s => Math.max(0, Number($(s).value) || 0);
+  const activite = $("#st-act").value;
+  const ca = val("#st-ca"), charges = val("#st-charges"), net = val("#st-net");
+  const benefice = ca - charges;
+  const tauxTmi = exiger("ir_bareme")[Number($("#st-tmi").value)].taux;
+  const reduit = exiger("is_taux_reduit"), normal = exiger("is_taux_normal");
+
+  const m = microEntreprise(activite === "reglementee" ? "bnc" : activite, ca, charges);
+  const liste = orienter({
+    activite,
+    associes: $("#st-assoc").value === "1",
+    investisseurs: $("#st-invest").checked,
+    reserve: $("#st-reserve").checked,
+    investit: $("#st-lourd").checked,
+    complement: $("#st-complement").checked,
+    are: $("#st-are").checked,
+    protection: $("#st-protection").checked,
+    tmiHaute: tauxTmi > reduit.taux,
+    besoinNet: net > benefice
+  }, m);
+
+  const prioritaires = liste.filter(f => f.verdict === "priorite").map(f => f.nom);
+  const tete = prioritaires.length ? prioritaires.join(" · ") : "aucune ne se détache";
+
+  /* --- ce qui se chiffre avec les paramètres vérifiés --- */
+  const chiffres = [
+    ["Chiffre d'affaires prévu", eur(ca)],
+    ["Charges prévues", "− " + eur(charges)],
+    ["Bénéfice avant rémunération, cotisations et impôts", eur(benefice), "total"],
+    ["Part des charges dans le chiffre d'affaires", m.tauxCharges === null ? "—" : pct(m.tauxCharges)]
+  ];
+
+  const micro = [
+    ["Plafond du régime micro pour votre activité", m.seuil === null ? NC
+      : `${eur(m.seuil)} · ${m.depasseSeuil ? "dépassé" : "respecté"}`],
+    ["Abattement forfaitaire pour frais", m.abattement === null ? NC : pct(m.abattement)],
+    ["Bénéfice imposable forfaitaire", m.baseImposable === null ? NC : eur(m.baseImposable)],
+    ["Cotisations sociales sur le chiffre d'affaires", m.cotisations === null ? NC : eur(m.cotisations)],
+    ["Versement libératoire, si vous y avez droit", m.versementLiberatoire === null ? NC : eur(m.versementLiberatoire)],
+    ["Seuil de la franchise en base de TVA", m.seuilTva === null ? NC
+      : `${eur(m.seuilTva)} · ${m.depasseTva ? "dépassé" : "respecté"}`]
+  ];
+
+  let societe = "";
+  if (benefice > 0) {
+    const sd = societeDividendes(benefice, net);
+    societe = `<div class="result">
+      <div class="head"><span class="k">Société à l'IS · dirigeant payé uniquement en dividendes</span>
+        <span class="v">${sd.suffisant ? eur(sd.reserve) + " en réserve" : "revenu non atteint"}</span></div>
+      ${lignes([
+        ["Bénéfice de la société, sans rémunération du dirigeant", eur(sd.benefice)],
+        [`IS au taux réduit de ${pct(reduit.taux)} sur ${eur(sd.partReduite)}`, eur2(sd.partReduite * reduit.taux)],
+        [`IS au taux normal de ${pct(normal)} sur ${eur(sd.partNormale)}`, eur2(sd.partNormale * normal)],
+        ["Impôt sur les sociétés", eur2(sd.impot)],
+        ["Bénéfice après impôt, distribuable", eur2(sd.distribuable)],
+        [`Dividende brut pour ${eur(net)} nets, au PFU de ${pct(sd.pfu)}`, eur2(sd.brutNecessaire)],
+        ["Dividende effectivement distribuable", eur2(sd.brut)],
+        ["PFU retenu sur ce dividende", eur2(sd.prelevement)],
+        ["Net perçu", eur2(sd.net), "total"],
+        [sd.suffisant ? "Bénéfice qui reste dans la société" : "Manque pour atteindre le revenu voulu",
+          eur2(sd.suffisant ? sd.reserve : sd.brutNecessaire - sd.distribuable), "total"]
+      ])}
+    </div>`
+    + alerte(`<b>Lecture.</b> Ce scénario correspond à une SASU ou une SAS dont le dirigeant ne se
+      verse aucune rémunération : aucune cotisation sociale, mais aucun droit à la retraite ni
+      couverture du régime général acquis. Il suppose remplies les conditions du taux réduit d'IS
+      (chiffre d'affaires, capital entièrement libéré, détention par des personnes physiques) et
+      ignore la dotation à la réserve légale. Pour un gérant majoritaire de SARL ou d'EURL, une
+      partie des dividendes supporterait en plus des cotisations sociales.`);
+  }
+
+  const constats = [];
+  if (net > benefice) constats.push(alerte(`<b>Le compte n'y est pas.</b> Vous attendez ${eur(net)}
+    nets par an, pour un bénéfice prévu de ${eur(benefice)} avant cotisations et impôts. Aucune
+    forme juridique ne comble cet écart : c'est le chiffre d'affaires ou les charges qu'il faut
+    revoir.`));
+  if (activite === "reglementee") constats.push(alerte(`<b>Profession réglementée.</b> Votre ordre
+    peut imposer ou interdire certaines formes (SEL, SCP…) et limiter l'accès à certains régimes.
+    Renseignez-vous auprès de lui avant toute démarche : la comparaison ci-dessous ne tient pas
+    compte de ces règles.`));
+  constats.push(alerte(`<b>TVA.</b> ${TVA[$("#st-clients").value]}`));
+
+  $("#st-out").innerHTML = `
+    <div class="result">
+      <div class="head"><span class="k">Formes à examiner en priorité</span><span class="v">${tete}</span></div>
+      ${lignes(chiffres)}
+    </div>
+    ${constats.join("")}
+    <div class="statuts">${liste.map(carteForme).join("")}</div>
+
+    <h3>Ce qui se chiffre</h3>
+    <div class="result">
+      <div class="head"><span class="k">Régime micro</span><span class="v">${m.cotisations === null ? "non chiffré" : eur(m.cotisations) + " de cotisations"}</span></div>
+      ${lignes(micro)}
+    </div>
+    ${m.cotisations === null ? alerte(`<b>Pourquoi « non chiffré ».</b> Les plafonds, abattements et
+      taux du régime micro n'ont pas encore été vérifiés à la source officielle pour ${MILLESIME.annee}.
+      Le site refuse de calculer avec un chiffre non vérifié : le détail apparaîtra ici dès que le
+      registre public des paramètres les aura confirmés.`) : ""}
+    ${societe}
+    ${sourceTag("is_taux_reduit", "is_taux_normal", "pfu_global", "ir_bareme",
+      "micro_seuils_ca", "micro_abattements", "micro_taux_cotisations",
+      "micro_versement_liberatoire", "tva_franchise_seuils")}
+    ${millesime()}
+
+    ${alerte(`<b>Ce que ce simulateur ne fait pas.</b> Il ne calcule ni les cotisations sociales d'un
+      indépendant, ni celles d'un dirigeant assimilé salarié, ni l'impôt sur le revenu d'un bénéfice
+      imposé à votre nom : ces calculs reposent sur des barèmes sociaux qui ne figurent pas encore
+      au registre vérifié du site. Il ignore la cotisation foncière des entreprises, la réserve
+      légale, le statut du conjoint, les aides à la création (dont l'exonération partielle de
+      début d'activité, ACRE), les régimes sectoriels (agriculture, meublés de tourisme…) et les
+      règles propres à chaque profession. Le classement résulte d'une grille de critères,
+      détaillée forme par forme ci-dessus : il ordonne les questions à poser, il ne vaut pas
+      recommandation.`)}
+    ${alerte(`<b>Un choix réversible, à un coût.</b> On peut passer du régime micro au réel, apporter
+      une entreprise individuelle à une société ou transformer une société. Ces changements ont un
+      coût — formalités, fiscalité de l'apport — qu'il vaut mieux anticiper que subir.`)}
+
+    <h3>Les autres formes</h3>
+    <p class="muted">Elles existent mais répondent à des situations particulières que ce
+      questionnaire ne cherche pas à détecter.</p>
+    <ul class="autres">${AUTRES_FORMES.map(([n, t]) => `<li><b>${n}</b> — ${t}</li>`).join("")}</ul>`;
 };

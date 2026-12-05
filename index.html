@@ -26,7 +26,7 @@
   </div>
 
   <div class="hero-txt">
-    <p class="eyebrow">Millésime 2026 · revenus 2025</p>
+    <p class="eyebrow" id="millesime">Millésime 2026 · revenus 2025</p>
     <h1>La fiscalité française,<br>apprise <em>pour de bon</em>.</h1>
     <p class="pitch">Un cours complet, mille questions corrigées et des simulateurs qui montrent
       leur calcul. Chaque chiffre porte sa base légale et sa date de vérification.</p>
@@ -44,7 +44,7 @@
       </a>
       <a class="tuile" href="outils.html" data-face="2">
         <span class="ico"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 16l4-5 3.5 3L17 5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 5H17v4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <span class="tx"><span class="tt">Les simulateurs</span><span class="td">Impôt sur le revenu · dividendes · plus-value immobilière</span></span>
+        <span class="tx"><span class="tt">Les simulateurs</span><span class="td">Impôt sur le revenu · dividendes · plus-value immobilière · forme d’entreprise</span></span>
         <span class="fl">→</span>
       </a>
     </div>
@@ -52,8 +52,8 @@
     <div class="hero-stats" id="stats">
       <div><div class="n">33</div><div class="l">chapitres</div></div>
       <div><div class="n">1 000</div><div class="l">questions</div></div>
-      <div><div class="n">3</div><div class="l">simulateurs</div></div>
-      <div><div class="n">29</div><div class="l">paramètres sourcés</div></div>
+      <div><div class="n">4</div><div class="l">simulateurs</div></div>
+      <div><div class="n" id="nb-params">29</div><div class="l">paramètres sourcés</div></div>
     </div>
   </div>
 </section>
@@ -113,9 +113,9 @@
 
   <section class="lede">
     <p class="eyebrow">Les simulateurs</p>
-    <p class="h">Trois calculs, décomposés étape par étape</p>
+    <p class="h">Quatre simulateurs, décomposés étape par étape</p>
     <p>Impôt sur le revenu, arbitrage entre flat tax et barème pour les dividendes,
-      plus-value immobilière. Chaque résultat est détaillé ligne à ligne — quotient familial,
+      plus-value immobilière, choix de la forme juridique d'une entreprise. Chaque résultat est détaillé ligne à ligne — quotient familial,
       tranches, abattements, prélèvements sociaux — et porte le cartouche des sources
       utilisées, avec la base légale et la date de vérification de chaque paramètre.</p>
     <p>Chaque simulateur énonce aussi ce qu'il ne calcule pas. Un paramètre encore non vérifié
@@ -124,16 +124,16 @@
       constituent pas un conseil personnalisé.</p>
   </section>
   <div class="result">
-    <div class="head"><span class="k">Les simulateurs en chiffres</span><span class="v">3 simulateurs</span></div>
+    <div class="head"><span class="k">Les simulateurs en chiffres</span><span class="v">4 simulateurs</span></div>
     <ul class="steps">
-      <li><span class="lbl">Paramètres au registre public</span><span class="val">29</span></li>
-      <li><span class="lbl">Millésime</span><span class="val">2026 · revenus 2025</span></li>
+      <li><span class="lbl">Paramètres sourcés au registre public</span><span class="val" id="nb-params-2">29</span></li>
+      <li><span class="lbl">Millésime</span><span class="val" id="millesime-2">2026 · revenus 2025</span></li>
       <li><span class="lbl">Chaque paramètre porte</span><span class="val">base légale, source, date</span></li>
     </ul>
   </div>
   <a class="tuile" href="outils.html">
     <span class="ico"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 16l4-5 3.5 3L17 5" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.5 5H17v4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <span class="tx"><span class="tt">Ouvrir les simulateurs</span><span class="td">Impôt sur le revenu · dividendes · plus-value immobilière</span></span>
+    <span class="tx"><span class="tt">Ouvrir les simulateurs</span><span class="td">Impôt sur le revenu · dividendes · plus-value immobilière · forme d’entreprise</span></span>
     <span class="fl">→</span>
   </a>
 
@@ -147,6 +147,16 @@
 <script type="module">
   import { pyramide, BRANCHES } from "./assets/js/pyramide.js";
   import { etat } from "./assets/js/store.js";
+  import { P, MILLESIME } from "./assets/js/params.js";
+
+  /* Compteurs et millésime lus dans le registre : le HTML n'en porte qu'une
+     valeur de repli, pour l'affichage sans JavaScript. Un paramètre « sourcé »
+     est un paramètre publié avec sa valeur, c'est-à-dire non « à vérifier ». */
+  const sources = Object.values(P).filter(p => p.statut !== "a_verifier").length;
+  const mil = `${MILLESIME.annee} · revenus ${MILLESIME.anneeRevenus}`;
+  for (const id of ["nb-params", "nb-params-2"]) document.getElementById(id).textContent = sources;
+  document.getElementById("millesime").textContent = `Millésime ${mil}`;
+  document.getElementById("millesime-2").textContent = mil;
 
   /* Le canvas est cadré sur la fenêtre (voir app.css) : c'est la colonne qui
      sert de repère pour la pose de repos, et de prise pour le glissement. */
