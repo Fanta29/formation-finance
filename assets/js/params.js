@@ -508,6 +508,60 @@ export const P = {
     note: "Revenus perçus en 2025, imposés en 2026. BOFiP BOI-BAREME-000035, tableau « Montant 2025 » : minimum 509 €, plafond 14 555 € (2024 : 504 € et 14 426 €). Recoupé avec la notice 2042 « Déclaration des revenus 2025 » (« Déduction 10 % (maximum 14 555 €) », « au minimum de 509 € »), la notice 2041-GP 2026 (« pour l'imposition des rémunérations perçues en 2025, 14 555 € ») et impots.gouv.fr (« au minimum, à 509 € (sauf si la rémunération déclarée est inférieure) ; au maximum, à 14 555 € »). Calculée séparément pour chaque membre du foyer ; le minimum ne peut pas dépasser le salaire lui-même. Exclue en cas d'option pour les frais réels."
   },
 
+  /* Cotisations sociales des dirigeants. Lues par le moteur générique de
+     calculs.js (cotisationsIndependant, cotisationsSalaire). Un barème est
+     décrit comme des données, ligne par ligne, pour être recopié depuis la
+     source sans toucher au code. Formes attendues de `valeur` :
+
+     pass_annuel : nombre, plafond annuel de la sécurité sociale (€).
+
+     tns_cotisations et assimile_salarie_cotisations :
+       {
+         assiettes: {                       // assiettes nommées
+           <nom>: {
+             base: "avant" | "apres" | "brut",
+               // avant : bénéfice avant cotisations (indépendant)
+               // apres : bénéfice diminué des cotisations déductibles (indépendant ;
+               //         calcul itératif)
+               // brut  : salaire brut (assimilé salarié)
+             facteur: nombre | absent,          // ex. part du brut retenue pour la CSG
+             facteurJusquaPass: nombre | absent,// facteur appliqué jusqu'à N PASS seulement
+             abattement: fraction | absent,     // abattement proportionnel
+             abattementMinPass, abattementMaxPass: nombre | absent  // bornes, en PASS
+           }
+         },
+         lignes: [{
+           libelle: "…",
+           payeur: "independant" | "employeur" | "salarie",
+           assiette: "<nom>",
+           mode: "tranches" | "progressif",
+           tranches: [{ jusquaPass: nombre | null, taux }],  // marginal ; null = sans plafond
+           points:   [{ pass, taux }],   // progressif : taux interpolé linéairement selon
+                                         // assiette / PASS, appliqué à toute l'assiette
+           plancherPass: nombre | absent,// assiette minimale de la ligne, en PASS
+           deductibleIR: true | false    // déductible du revenu imposable
+         }],
+         hypotheses: "…"                 // effectif, taux AT, statut cadre, etc.
+       }                                                                          */
+  pass_annuel: {
+    libelle: "Plafond annuel de la sécurité sociale (PASS)",
+    valeur: null, base: null, doctrine: null, source: null,
+    verifieLe: null, statut: "a_verifier",
+    note: "Montant annuel applicable aux rémunérations et revenus de l'année du millésime. Base légale à relever dans le texte lors de la vérification."
+  },
+  tns_cotisations: {
+    libelle: "Cotisations et contributions sociales des travailleurs indépendants (hors micro)",
+    valeur: null, base: null, doctrine: null, source: null,
+    verifieLe: null, statut: "a_verifier",
+    note: "Artisans, commerçants et professions libérales relevant de la sécurité sociale des indépendants, au régime réel : maladie-maternité, indemnités journalières, retraite de base, retraite complémentaire, invalidité-décès, allocations familiales, CSG-CRDS, contribution à la formation professionnelle. Relever l'assiette (y compris un éventuel abattement et ses bornes), les cotisations minimales et la part déductible de la CSG. Hors professions libérales relevant d'une autre caisse que la SSI, hors ACRE."
+  },
+  assimile_salarie_cotisations: {
+    libelle: "Cotisations sociales d'un dirigeant assimilé salarié (président de SAS ou de SASU)",
+    valeur: null, base: null, doctrine: null, source: null,
+    verifieLe: null, statut: "a_verifier",
+    note: "Cotisations patronales et salariales du régime général et de la retraite complémentaire, sans assurance chômage ni AGS. Relever les hypothèses retenues (effectif de l'entreprise, taux accidents du travail, versement mobilité, statut cadre) et l'assiette de la CSG-CRDS avec sa part déductible. Hors réductions générales de cotisations."
+  },
+
   apport_cession: {
     libelle: "Apport-cession : quota et délai de réinvestissement",
     valeur: null, base: "CGI art. 150-0 B ter", doctrine: null, source: null,

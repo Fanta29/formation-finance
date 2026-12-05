@@ -234,5 +234,192 @@ export function microEntreprise(categorie, ca, charges) {
   };
 }
 
+/* ------------------------------------------- Cotisations sociales --- */
+/* Moteur générique : un barème est une liste de lignes décrites comme des
+   données (voir le commentaire de pass_annuel dans params.js). Les fonctions
+   de calcul reçoivent le barème et le PASS en argument : elles sont testables
+   avec un barème fictif, et ne lisent jamais un chiffre en dur. */
+
+/** Taux interpolé linéairement entre des points { pass, taux }. */
+export function tauxProgressif(points, xPass) {
+  if (xPass <= points[0].pass) return points[0].taux;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i];
+    if (xPass <= b.pass) return a.taux + (b.taux - a.taux) * (xPass - a.pass) / (b.pass - a.pass);
+  }
+  return points[points.length - 1].taux;
+}
+
+/** Montant d'une ligne sur une assiette donnée. */
+export function montantLigne(l, assiette, pass) {
+  const a = Math.max(assiette, (l.plancherPass ?? 0) * pass);
+  if (l.mode === "progressif") return a * tauxProgressif(l.points, a / pass);
+  let total = 0, bas = 0;
+  for (const t of l.tranches) {
+    const haut = t.jusquaPass == null ? Infinity : t.jusquaPass * pass;
+    if (a > bas) total += (Math.min(a, haut) - bas) * t.taux;
+    bas = haut;
+  }
+  return total;
+}
+
+/** Assiette nommée, à partir de son montant de référence. */
+export function assiette(def, reference, pass) {
+  const f = def.facteur ?? 1;
+  let a = def.facteurJusquaPass == null
+    ? reference * f
+    : Math.min(reference, def.facteurJusquaPass * pass) * f + Math.max(0, reference - def.facteurJusquaPass * pass);
+  if (def.abattement) {
+    let ab = reference * def.abattement;
+    if (def.abattementMinPass != null) ab = Math.max(ab, def.abattementMinPass * pass);
+    if (def.abattementMaxPass != null) ab = Math.min(ab, def.abattementMaxPass * pass);
+    a = Math.max(0, a - ab);
+  }
+  return Math.max(0, a);
+}
+
+/**
+ * Cotisations d'un travailleur indépendant au réel.
+ * @param {number} benefice  bénéfice avant cotisations sociales
+ * @returns lignes détaillées, total, part déductible, résultat fiscal
+ */
+export function cotisationsIndependant(benefice, bareme, pass) {
+  const B = Math.max(0, benefice);
+  let deductibles = 0, lignes = [];
+  for (let i = 0; i < 200; i++) {            // point fixe : l'assiette « apres » dépend des cotisations
+    const ref = { avant: B, apres: Math.max(0, B - deductibles) };
+    lignes = bareme.lignes.map(l => {
+      const def = bareme.assiettes[l.assiette];
+      const a = assiette(def, ref[def.base], pass);
+      return { libelle: l.libelle, assiette: a, montant: montantLigne(l, a, pass), deductible: l.deductibleIR };
+    });
+    const d = lignes.filter(l => l.deductible).reduce((x, l) => x + l.montant, 0);
+    if (Math.abs(d - deductibles) < 0.005) { deductibles = d; break; }
+    deductibles = d;
+  }
+  const total = lignes.reduce((x, l) => x + l.montant, 0);
+  return { benefice: B, lignes, total, deductibles, resultatFiscal: B - deductibles, disponible: B - total };
+}
+
+/** Cotisations d'un assimilé salarié pour un salaire brut donné. */
+export function cotisationsSalaire(brut, bareme, pass) {
+  const lignes = bareme.lignes.map(l => {
+    const a = assiette(bareme.assiettes[l.assiette], brut, pass);
+    return { libelle: l.libelle, payeur: l.payeur, assiette: a, montant: montantLigne(l, a, pass), deductible: l.deductibleIR };
+  });
+  const somme = f => lignes.filter(f).reduce((x, l) => x + l.montant, 0);
+  const employeur = somme(l => l.payeur === "employeur");
+  const salarie = somme(l => l.payeur === "salarie");
+  const salarieNonDeductible = somme(l => l.payeur === "salarie" && !l.deductible);
+  return {
+    brut, lignes, employeur, salarie, cout: brut + employeur, net: brut - salarie,
+    netImposableAvantFrais: brut - salarie + salarieNonDeductible
+  };
+}
+
+/** Salaire brut dont le coût total (brut + cotisations patronales) égale le budget. */
+export function salairePourBudget(budget, bareme, pass) {
+  let bas = 0, haut = Math.max(0, budget);
+  for (let i = 0; i < 100; i++) {
+    const m = (bas + haut) / 2;
+    if (cotisationsSalaire(m, bareme, pass).cout > budget) haut = m; else bas = m;
+  }
+  return cotisationsSalaire(bas, bareme, pass);
+}
+
+/* -------------------------------------------- Impôt du foyer --- */
+
+/** Supplément d'impôt sur le revenu que provoque un revenu ajouté au foyer. */
+export function irSupplementaire(revenu, foyer) {
+  const { autres = 0, couple = false, enfants = 0 } = foyer;
+  return impotRevenu(autres + Math.max(0, revenu), couple, enfants).net - impotRevenu(autres, couple, enfants).net;
+}
+
+/** Déduction forfaitaire pour frais professionnels sur un salaire, si vérifiée. */
+export function deductionFraisPro(netImposable) {
+  if (!estUtilisable("ir_abattement_frais_pro")) return null;
+  const d = exiger("ir_abattement_frais_pro");
+  return Math.min(Math.max(netImposable * d.taux, d.minimum), d.plafond, netImposable);
+}
+
+/* -------------------------------- Comparaison du net en poche --- */
+
+const nonChiffre = (cle, nom, raison) => ({ cle, nom, net: null, raison });
+const bareme = cle => estUtilisable(cle) && estUtilisable("pass_annuel")
+  ? { b: exiger(cle), pass: exiger("pass_annuel") } : null;
+
+/**
+ * Net en poche estimé, forme par forme, pour un bénéfice avant rémunération.
+ * @param {object} o  categorie ("vente"|"services"|"bnc"), reglementee (bool),
+ *                    ca, charges, foyer { autres, couple, enfants }
+ */
+export function comparerNets(o) {
+  const B = Math.max(0, o.ca - o.charges);
+  const res = [];
+
+  /* 1. Micro-entreprise : cotisations sur le CA, impôt sur le bénéfice forfaitaire. */
+  const m = microEntreprise(o.categorie, o.ca, o.charges);
+  if (o.reglementee) res.push(nonChiffre("micro", "Micro-entreprise", "selon votre caisse"));
+  else if (m.cotisations === null || m.baseImposable === null) res.push(nonChiffre("micro", "Micro-entreprise", "à vérifier"));
+  else if (m.depasseSeuil) res.push(nonChiffre("micro", "Micro-entreprise", "plafond dépassé"));
+  else {
+    const ir = irSupplementaire(m.baseImposable, o.foyer);
+    res.push({
+      cle: "micro", nom: "Micro-entreprise", cotisations: m.cotisations, impots: ir,
+      net: B - m.cotisations - ir,
+      detail: [["Cotisations sur le chiffre d'affaires", m.cotisations],
+               ["Impôt sur le revenu supplémentaire du foyer (barème)", ir]],
+      variante: m.versementLiberatoire === null ? null
+        : { libelle: "avec le versement libératoire, si vous y avez droit", net: B - m.cotisations - m.versementLiberatoire, impots: m.versementLiberatoire }
+    });
+  }
+
+  /* 2. Indépendant au réel : EI ou EURL à l'IR, tout le bénéfice prélevé. */
+  const tns = bareme("tns_cotisations");
+  if (o.reglementee) res.push(nonChiffre("independant", "Indépendant au réel (EI, EURL à l'IR)", "selon votre caisse"));
+  else if (!tns) res.push(nonChiffre("independant", "Indépendant au réel (EI, EURL à l'IR)", "à vérifier"));
+  else {
+    const c = cotisationsIndependant(B, tns.b, tns.pass);
+    const ir = irSupplementaire(c.resultatFiscal, o.foyer);
+    res.push({
+      cle: "independant", nom: "Indépendant au réel (EI, EURL à l'IR)", cotisations: c.total, impots: ir,
+      net: c.disponible - ir,
+      detail: [["Cotisations et contributions sociales", c.total],
+               ["Impôt sur le revenu supplémentaire du foyer", ir]],
+      lignes: c.lignes
+    });
+  }
+
+  /* 3. SASU, tout en salaire : le bénéfice finance le salaire et ses charges. */
+  const sal = bareme("assimile_salarie_cotisations");
+  if (!sal) res.push(nonChiffre("salaire", "SASU, tout en salaire", "à vérifier"));
+  else {
+    const c = salairePourBudget(B, sal.b, sal.pass);
+    const frais = deductionFraisPro(c.netImposableAvantFrais);
+    if (frais === null) res.push(nonChiffre("salaire", "SASU, tout en salaire", "à vérifier"));
+    else {
+      const ir = irSupplementaire(c.netImposableAvantFrais - frais, o.foyer);
+      res.push({
+        cle: "salaire", nom: "SASU, tout en salaire", cotisations: c.employeur + c.salarie, impots: ir,
+        net: c.net - ir,
+        detail: [["Salaire brut", c.brut], ["Cotisations patronales", c.employeur],
+                 ["Cotisations salariales", c.salarie], ["Impôt sur le revenu supplémentaire du foyer", ir]],
+        lignes: c.lignes
+      });
+    }
+  }
+
+  /* 4. SASU, tout en dividendes : IS, puis PFU sur la totalité distribuée. */
+  const is = impotSocietes(B);
+  const pfu = exiger("pfu_global").standard;
+  const dist = B - is.impot;
+  res.push({
+    cle: "dividendes", nom: "SASU, tout en dividendes", cotisations: 0, impots: is.impot + dist * pfu,
+    net: dist * (1 - pfu),
+    detail: [["Impôt sur les sociétés", is.impot], ["Prélèvement forfaitaire unique", dist * pfu]]
+  });
+  return res;
+}
+
 /* Exposé pour la page Paramètres */
 export { P };

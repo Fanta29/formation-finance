@@ -1,7 +1,8 @@
 /* outils.js — quatre simulateurs. Chaque résultat est décomposé étape par étape
    et porte le cartouche des paramètres utilisés. */
 import { chrome, $, eur, eur2, pct, sourceTag, alerte, millesime } from "./ui.js";
-import { impotRevenu, dividendes, plusValueImmo, societeDividendes, microEntreprise } from "./calculs.js";
+import { impotRevenu, dividendes, plusValueImmo, societeDividendes, microEntreprise,
+  comparerNets, parts, tmi } from "./calculs.js";
 import { P, exiger, estUtilisable, MILLESIME } from "./params.js";
 
 /* Chiffres cités dans les libellés : tous lus dans le registre. Un paramètre
@@ -173,9 +174,20 @@ $("#app").innerHTML = `
     <p class="form-sep">Votre situation</p>
     <div class="form-grid">
       <div>
-        <label for="st-tmi">Taux marginal de votre foyer, hors projet
-          <span class="hint">La dernière tranche atteinte par vos autres revenus</span></label>
-        <select id="st-tmi"></select>
+        <label for="st-autres">Autres revenus nets imposables du foyer
+          <span class="hint">Par an, hors projet ; 0 si aucun</span></label>
+        <input type="number" id="st-autres" value="0" min="0" step="1000">
+      </div>
+      <div>
+        <label for="st-couple">Situation du foyer</label>
+        <select id="st-couple">
+          <option value="0">Célibataire, divorcé ou veuf</option>
+          <option value="1">Marié ou pacsé (imposition commune)</option>
+        </select>
+      </div>
+      <div>
+        <label for="st-enfants">Enfants à charge</label>
+        <input type="number" id="st-enfants" value="0" min="0" max="10" step="1">
       </div>
     </div>
     <div class="checks">
@@ -192,10 +204,7 @@ $("#app").innerHTML = `
     <div id="st-out"></div>
   </section>`;
 
-/* Les tranches du barème alimentent la liste des taux marginaux : aucun taux
-   n'est écrit dans la page. */
-$("#st-tmi").innerHTML = exiger("ir_bareme").map((t, i) =>
-  `<option value="${i}"${i === 1 ? " selected" : ""}>${pct(t.taux)}</option>`).join("");
+
 
 const lignes = arr => `<ul class="steps">${arr.map(([l, v, cls]) =>
   `<li class="${cls || ""}"><span class="lbl">${l}</span><span class="val">${v}</span></li>`).join("")}</ul>`;
@@ -383,7 +392,11 @@ $("#st-go").onclick = () => {
   const activite = $("#st-act").value;
   const ca = val("#st-ca"), charges = val("#st-charges"), net = val("#st-net");
   const benefice = ca - charges;
-  const tauxTmi = exiger("ir_bareme")[Number($("#st-tmi").value)].taux;
+  /* Le foyer : ses autres revenus fixent le taux marginal hors projet, et
+     servent à calculer l'impôt supplémentaire que provoque le projet. */
+  const foyer = { autres: val("#st-autres"), couple: $("#st-couple").value === "1",
+    enfants: Math.min(10, Math.floor(val("#st-enfants"))) };
+  const tauxTmi = tmi(foyer.autres / parts(foyer).total);
   const reduit = exiger("is_taux_reduit"), normal = exiger("is_taux_normal");
 
   /* Le chiffrage micro et le scénario « société à l'IS » ne valent que pour
@@ -436,6 +449,38 @@ $("#st-go").onclick = () => {
     ["Seuil de la franchise en base de TVA", m.seuilTva === null ? NC
       : `${eur(m.seuilTva)} · ${m.depasseTva ? "dépassé" : "respecté"}`]
   ];
+
+  /* --- net en poche, forme par forme --- */
+  let garde = "";
+  if (entreprise) {
+    const nets = comparerNets({ categorie: activite === "reglementee" ? "bnc" : activite,
+      reglementee: caisse, ca, charges, foyer });
+    const chiffres = nets.filter(n => n.net !== null).map(n => n.net);
+    const ecart = chiffres.length > 1 ? Math.max(...chiffres) - Math.min(...chiffres) : null;
+    const details = nets.filter(n => n.net !== null).map(n => `<h4>${n.nom}</h4>${lignes([
+      ["Bénéfice avant rémunération", eur(benefice)],
+      ...n.detail.map(([l, v]) => [l, "− " + eur2(v)]),
+      ["Net en poche", eur2(n.net), "total"],
+      ...(n.variante ? [[`Net ${n.variante.libelle}`, eur2(n.variante.net)]] : [])
+    ])}`).join("");
+    garde = `<h3>Ce que vous gardez</h3>
+      <p class="muted">Net en poche estimé sur un an, si tout le bénéfice prévu (${eur(benefice)}) est
+        prélevé, une fois payés les cotisations sociales et le supplément d'impôt de votre foyer.</p>
+      <div class="result">
+        <div class="head"><span class="k">Net en poche par an, selon la forme</span>
+          <span class="v">${ecart === null ? "chiffrage partiel" : "écart de " + eur(ecart)}</span></div>
+        ${lignes(nets.map(n => [n.nom, n.net === null ? n.raison : eur(n.net)]))}
+      </div>
+      ${details ? `<details class="nets"><summary>Détail des calculs</summary>${details}</details>` : ""}
+      ${alerte(`<b>Ce que le net ne dit pas.</b> Les cotisations d'un indépendant ou d'un salarié
+        ouvrent des droits (retraite, indemnités journalières) ; des dividendes n'en ouvrent aucun.
+        Un net plus élevé peut donc cacher une protection plus faible. Le salaire du président de SASU
+        n'ouvre pas droit à l'assurance chômage. L'EURL à l'impôt sur les sociétés, qui combine
+        rémunération et dividendes soumis en partie à cotisations, n'est pas chiffrée ici ; une
+        répartition entre salaire et dividendes non plus${caisse
+          ? ". En société d'exercice libéral, une partie des dividendes peut supporter des cotisations"
+          : ""}.`)}`;
+  }
 
   let societe = "";
   if (entreprise && benefice > 0) {
@@ -507,6 +552,7 @@ $("#st-go").onclick = () => {
     ${constats.join("")}
     <div class="statuts">${liste.map(carteForme).join("")}</div>
 
+    ${garde}
     ${entreprise ? `<h3>Ce qui se chiffre</h3>
     <div class="result">
       <div class="head"><span class="k">Régime micro</span><span class="v">${caisse ? (m.baseImposable === null ? "non chiffré" : eur(m.baseImposable) + " imposables")
@@ -527,13 +573,16 @@ $("#st-go").onclick = () => {
     ${societe}` : ""}
     ${sourceTag("is_taux_reduit", "is_taux_normal", "pfu_global", "ir_bareme",
       "micro_seuils_ca", "micro_abattements", "micro_taux_cotisations",
-      "micro_versement_liberatoire", "tva_franchise_seuils")}
+      "micro_versement_liberatoire", "tva_franchise_seuils", "pass_annuel", "tns_cotisations",
+      "assimile_salarie_cotisations", "ir_parts", "ir_decote", "ir_abattement_frais_pro")}
     ${millesime()}
 
-    ${alerte(`<b>Ce que ce simulateur ne fait pas.</b> Hors régime micro, il ne calcule ni les
-      cotisations sociales d'un indépendant, ni celles d'un dirigeant assimilé salarié, ni l'impôt
-      sur le revenu d'un bénéfice imposé à votre nom : ces calculs reposent sur des barèmes sociaux
-      qui ne figurent pas encore au registre vérifié du site. Pour le régime micro, il ne traite ni
+    ${alerte(`<b>Ce que ce simulateur ne fait pas.</b> Les cotisations d'un indépendant au réel et
+      d'un dirigeant assimilé salarié ne sont chiffrées que si leurs barèmes figurent au registre
+      vérifié du site, selon les hypothèses qui y sont décrites (effectif, taux d'accident du
+      travail, statut cadre…). L'impôt supplémentaire est calculé avec le barème, le quotient
+      familial et la décote, mais sans réductions ni crédits d'impôt, et en appliquant la déduction
+      pour frais professionnels au seul salaire du projet. Pour le régime micro, il ne traite ni
       l'activité mixte (vente et services), qui obéit à des plafonds combinés, ni le plafond réduit
       au prorata la première année, ni l'abattement minimal, ni les activités exclues du régime
       (vérifiez la vôtre). Il applique les seuils généraux de franchise de TVA, et non les seuils

@@ -1,7 +1,8 @@
 /* Vérification des calculs contre des cas de référence issus de sources publiées.
    À exécuter à chaque modification de params.js ou calculs.js :  node tools/verif-calculs.mjs */
 import { impotRevenu, baremeIR, parts, dividendes, plusValueImmo, abattementIR, abattementPS,
-  impotSocietes, societeDividendes, microEntreprise } from "../assets/js/calculs.js";
+  impotSocietes, societeDividendes, microEntreprise, cotisationsIndependant, cotisationsSalaire,
+  salairePourBudget, irSupplementaire } from "../assets/js/calculs.js";
 import { orienter } from "../assets/js/statuts.js";
 
 let ko = 0;
@@ -98,6 +99,44 @@ att("Location nue à plusieurs : SCI en tête", premiere({ associes: true, activ
 att("Profession réglementée : SEL en tête", premiere({ activite: "reglementee" }) === "sel" ? 1 : 0, 1);
 att("Rester salarié, services : portage en tête", premiere({ activite: "bnc", salarie: true }) === "portage" ? 1 : 0, 1);
 att("Portage écarté pour la vente", orienter({ activite: "vente", salarie: true }).find(f => f.cle === "portage").verdict === "exclue" ? 1 : 0, 1);
+
+console.log("\n--- Moteur de cotisations : barèmes FICTIFS, résultats recalculés à la main ---");
+// Ces barèmes n'ont rien de réel : ils testent la mécanique (tranches, taux progressif,
+// plancher, abattement borné, assiette circulaire, salaire pour un budget).
+const PASSF = 40000;
+const ligne = (o) => ({ libelle: "l", payeur: "independant", assiette: "a", mode: "tranches", deductibleIR: true, ...o });
+const bar = (def, ...lignes) => ({ assiettes: { a: def }, lignes });
+// 40 000 × 10 % + 20 000 × 5 % = 5 000
+att("Tranches en PASS", cotisationsIndependant(60000, bar({ base: "avant" },
+  ligne({ tranches: [{ jusquaPass: 1, taux: 0.10 }, { jusquaPass: null, taux: 0.05 }] })), PASSF).total, 5000, 0.01);
+// 20 000 = 0,5 PASS → taux interpolé 5 % → 1 000
+att("Taux progressif", cotisationsIndependant(20000, bar({ base: "avant" },
+  ligne({ mode: "progressif", points: [{ pass: 0, taux: 0 }, { pass: 1, taux: 0.10 }] })), PASSF).total, 1000, 0.01);
+// bénéfice nul, plancher 0,5 PASS = 20 000 × 10 % = 2 000 dus, disponible −2 000
+const pl = cotisationsIndependant(0, bar({ base: "avant" }, ligne({ tranches: [{ jusquaPass: null, taux: 0.10 }], plancherPass: 0.5 })), PASSF);
+att("Plancher (cotisation minimale)", pl.total, 2000, 0.01);
+att("Disponible négatif sans bénéfice", pl.disponible, -2000, 0.01);
+// abattement 26 % borné à [0,0176 ; 1,3] PASS : 100 000 → 74 000 ; 1 000 → 1 000 − 704 = 296
+const ab = { base: "avant", abattement: 0.26, abattementMinPass: 0.0176, abattementMaxPass: 1.3 };
+const l10 = ligne({ tranches: [{ jusquaPass: null, taux: 0.10 }] });
+att("Abattement proportionnel", cotisationsIndependant(100000, bar(ab, l10), PASSF).total, 7400, 0.01);
+att("Abattement porté au minimum", cotisationsIndependant(1000, bar(ab, l10), PASSF).total, 29.6, 0.01);
+// assiette « apres » : R = 60 000 − 20 % R → R = 50 000, cotisations 10 000
+const circ = cotisationsIndependant(60000, bar({ base: "apres" }, ligne({ tranches: [{ jusquaPass: null, taux: 0.20 }] })), PASSF);
+att("Assiette circulaire : cotisations", circ.total, 10000, 0.01);
+att("Assiette circulaire : résultat fiscal", circ.resultatFiscal, 50000, 0.01);
+// salaire : patronal 40 %, salarial 20 % déductible, CSG fictive 2,9 % non déductible sur 98,25 % du brut
+const barS = { assiettes: { brut: { base: "brut" }, csg: { base: "brut", facteur: 0.9825, facteurJusquaPass: 4 } }, lignes: [
+  { libelle: "p", payeur: "employeur", assiette: "brut", mode: "tranches", tranches: [{ jusquaPass: null, taux: 0.40 }], deductibleIR: true },
+  { libelle: "s", payeur: "salarie", assiette: "brut", mode: "tranches", tranches: [{ jusquaPass: null, taux: 0.20 }], deductibleIR: true },
+  { libelle: "c", payeur: "salarie", assiette: "csg", mode: "tranches", tranches: [{ jusquaPass: null, taux: 0.029 }], deductibleIR: false }] };
+// budget 70 000 = brut × 1,40 → brut 50 000 ; salarial 10 000 + 49 125 × 2,9 % = 1 424,63
+const sb = salairePourBudget(70000, barS, PASSF);
+att("Salaire pour un budget : brut", sb.brut, 50000, 0.01);
+att("Salaire : net", sb.net, 50000 - 10000 - 1424.625, 0.01);
+att("Salaire : net imposable (CSG non déductible réintégrée)", sb.netImposableAvantFrais, 40000, 0.01);
+// IR supplémentaire : célibataire sans autre revenu, 30 000 € → impôt du cas officiel (A18045)
+att("IR supplémentaire, cas officiel 30 000 €", irSupplementaire(30000, { autres: 0 }), 2103.99, 0.01);
 
 console.log(ko === 0 ? "\nTOUS LES CONTRÔLES PASSENT\n" : `\n${ko} CONTRÔLE(S) EN ÉCHEC\n`);
 process.exit(ko === 0 ? 0 : 1);
