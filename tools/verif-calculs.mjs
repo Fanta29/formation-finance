@@ -2,7 +2,7 @@
    À exécuter à chaque modification de params.js ou calculs.js :  node tools/verif-calculs.mjs */
 import { impotRevenu, baremeIR, parts, dividendes, plusValueImmo, abattementIR, abattementPS,
   impotSocietes, societeDividendes, microEntreprise, cotisationsIndependant, cotisationsSalaire,
-  salairePourBudget, irSupplementaire, sasuMixte, eurlIS, chomage, facteurAcre } from "../assets/js/calculs.js";
+  salairePourBudget, irSupplementaire, sasuMixte, eurlIS, chomage, facteurAcre, montantLigne } from "../assets/js/calculs.js";
 import { orienter } from "../assets/js/statuts.js";
 
 let ko = 0;
@@ -163,6 +163,22 @@ att("ARE maintenue, première année", ch.arePremiereAnnee, 9600, 0.01);
 att("ARCE", ch.arce, 16200, 0.01);
 // exonération dégressive entre 0,75 et 1 PASS : 35 000 € → (40 000 − 35 000) / 10 000 = 0,5
 att("ACRE dégressive", facteurAcre(35000, { exonerationTotaleJusquaPass: 0.75, exonerationNulleAPass: 1 }, PASSF), 0.5, 0.0001);
+
+// ACRE plafonnée à 25 % : 30 000 € (sous 0,75 PASS) → 0,25 ; 35 000 € → 0,25 × 0,5 = 0,125
+const nmF = { partMax: 0.25, exonerationTotaleJusquaPass: 0.75, exonerationNulleAPass: 1 };
+att("ACRE, part maximale", facteurAcre(30000, nmF, PASSF), 0.25, 0.0001);
+att("ACRE, part maximale dégressive", facteurAcre(35000, nmF, PASSF), 0.125, 0.0001);
+// ARE plafonnée : ancien salaire 1 500 € → ARE ≤ 1 500 − 1 000 = 500 €/mois → 6 000 € sur 12 mois
+const areF = { tauxDeduction: 0.70, plafondPartDroits: 0.60, plafondSalaireAnterieur: true };
+att("ARE, plafond du salaire antérieur", chomage({ areMensuelle: 1500, moisRestants: 18, salaireAnterieur: 1500 }, 12000, areF, null).arePremiereAnnee, 6000, 0.01);
+// sans revenu, 6 mois restants : 9 000 € de droits, cumul plafonné à 60 % = 5 400 €
+att("ARE, plafond de 60 % des droits", chomage({ areMensuelle: 1500, moisRestants: 6, salaireAnterieur: 0 }, 0, areF, null).arePremiereAnnee, 5400, 0.01);
+// ARCE avec retenue de 3 % : 60 % × 27 000 × 0,97 = 15 714
+att("ARCE, retenue", chomage({ areMensuelle: 1500, moisRestants: 18 }, 0, areF, { part: 0.60, retenue: 0.03 }).arce, 15714, 0.01);
+// mode « seuil » : 0,14 % sur toute l'assiette au-delà de 1 PASS ; 40 000 → 0 ; 50 000 → 70
+const lS = { mode: "seuil", seuilPass: 1, taux: 0.0014, plafondPass: 8 };
+att("Mode seuil, sous le seuil", montantLigne(lS, 40000, PASSF), 0, 0.001);
+att("Mode seuil, au-delà", montantLigne(lS, 50000, PASSF), 70, 0.001);
 
 console.log(ko === 0 ? "\nTOUS LES CONTRÔLES PASSENT\n" : `\n${ko} CONTRÔLE(S) EN ÉCHEC\n`);
 process.exit(ko === 0 ? 0 : 1);

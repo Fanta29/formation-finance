@@ -254,6 +254,10 @@ export function tauxProgressif(points, xPass) {
 export function montantLigne(l, assiette, pass) {
   const a = Math.max(assiette, (l.plancherPass ?? 0) * pass);
   if (l.mode === "progressif") return a * tauxProgressif(l.points, a / pass);
+  if (l.mode === "seuil") {                          // taux sur toute l'assiette, dès qu'elle dépasse le seuil
+    if (a <= l.seuilPass * pass) return 0;
+    return Math.min(a, (l.plafondPass ?? Infinity) * pass) * l.taux;
+  }
   let total = 0, bas = 0;
   for (const t of l.tranches) {
     const haut = t.jusquaPass == null ? Infinity : t.jusquaPass * pass;
@@ -354,12 +358,14 @@ const somme = (arr, f) => arr.reduce((x, y) => x + f(y), 0);
 
 /* ACRE ------------------------------------------------------------- */
 
-/** Part exonérée (0 à 1) selon le revenu, exonération dégressive entre deux seuils en PASS. */
+/** Part exonérée selon le revenu : `partMax` jusqu'au premier seuil (en PASS),
+    dégressive ensuite, nulle au second seuil. */
 export function facteurAcre(revenu, nonMicro, pass) {
+  const max = nonMicro.partMax ?? 1;
   const a = nonMicro.exonerationTotaleJusquaPass * pass, b = nonMicro.exonerationNulleAPass * pass;
-  if (revenu <= a) return 1;
+  if (revenu <= a) return max;
   if (revenu >= b) return 0;
-  return (b - revenu) / (b - a);
+  return max * (b - revenu) / (b - a);
 }
 /** Montant exonéré sur les lignes désignées par leur libellé. */
 export function exonerationAcre(lignes, libelles, facteur) {
@@ -429,16 +435,24 @@ export function meilleureRepartition(fn) {
 
 /**
  * ARE maintenue la première année et ARCE, pour un revenu d'activité annuel retenu.
- * @param {object} c  { areMensuelle, moisRestants }
+ * @param {object} c  { areMensuelle, moisRestants, salaireAnterieur (brut mensuel, ou 0 si inconnu) }
+ * Plafonds appliqués s'ils figurent au registre : total versé en cumul limité à une
+ * part des droits restants ; ARE + revenu du mois limités au salaire antérieur.
  */
 export function chomage(c, revenuAnnuel, areP, arceP) {
   const are = Math.max(0, c.areMensuelle), mois = Math.max(0, c.moisRestants);
-  const parMois = Math.max(0, are - areP.tauxDeduction * Math.max(0, revenuAnnuel) / 12);
+  const revenuMois = Math.max(0, revenuAnnuel) / 12;
+  let parMois = Math.max(0, are - areP.tauxDeduction * revenuMois);
+  const plafondSalaire = areP.plafondSalaireAnterieur && c.salaireAnterieur > 0;
+  if (plafondSalaire) parMois = Math.min(parMois, Math.max(0, c.salaireAnterieur - revenuMois));
+  const reliquat = are * mois;
+  let premiere = parMois * Math.min(12, mois);
+  const plafondDroits = areP.plafondPartDroits != null ? areP.plafondPartDroits * reliquat : null;
+  if (plafondDroits !== null) premiere = Math.min(premiere, plafondDroits);
   return {
-    areMois: parMois,
-    arePremiereAnnee: parMois * Math.min(12, mois),
-    reliquat: are * mois,
-    arce: arceP ? arceP.part * are * mois : null
+    areMois: parMois, arePremiereAnnee: premiere, reliquat, plafondDroits,
+    plafondSalaireApplique: plafondSalaire,
+    arce: arceP ? arceP.part * reliquat * (1 - (arceP.retenue ?? 0)) : null
   };
 }
 
@@ -478,7 +492,7 @@ export function comparerNets(o) {
       revenuChomage: { ca: o.ca, caAbattu: m.baseImposable }
     };
     if (m.versementLiberatoire !== null) x.variantes.push(["Net avec le versement libératoire, si vous y avez droit", B - m.cotisations - m.versementLiberatoire]);
-    if (o.acre) x.variantes.push([ACRE, acre ? m.cotisations * (1 - acre.micro.facteurTaux) : null]);
+    if (o.acre) x.variantes.push([ACRE, acre?.micro ? m.cotisations * (1 - acre.micro.facteurTaux) : null]);
     res.push(x);
   }
 
@@ -495,7 +509,7 @@ export function comparerNets(o) {
       detail: [["Cotisations et contributions sociales", c.total], ["Impôt sur le revenu supplémentaire du foyer", ir]],
       variantes: [], revenuChomage: { resultat: c.resultatFiscal }
     };
-    if (o.acre) x.variantes.push([ACRE, acre
+    if (o.acre) x.variantes.push([ACRE, acre?.nonMicro
       ? exonerationAcre(c.lignes, acre.nonMicro.lignesTns, facteurAcre(c.resultatFiscal, acre.nonMicro, tns.pass))
       : null]);
     res.push(x);
@@ -528,7 +542,7 @@ export function comparerNets(o) {
                ["Impôt sur le revenu supplémentaire du foyer", x1.ir]],
       variantes: [], revenuChomage: { salaire: { brut: x1.revenuSalaire, net: x1.netSalaire } }
     };
-    if (o.acre) x.variantes.push([ACRE, acre
+    if (o.acre) x.variantes.push([ACRE, acre?.nonMicro
       ? exonerationAcre(x1.lignesSalaire, acre.nonMicro.lignesSalarie, facteurAcre(x1.brut, acre.nonMicro, sal.pass))
       : null]);
     res.push(x);
@@ -561,8 +575,13 @@ export function comparerNets(o) {
     const arceP = estUtilisable("arce") ? exiger("arce") : null;
     for (const x of res) {
       if (x.net === null) continue;
-      if (!areP) { x.chomage = null; continue; }
+      if (!areP) { x.chomage = arceP ? { manque: true, arce: chomage(o.chomage, 0, { tauxDeduction: 0 }, arceP).arce } : null; continue; }
       const rr = areP.revenuRetenu, rc = x.revenuChomage;
+      /* Une forme dont la règle de revenu retenu n'est pas au registre n'est pas chiffrée. */
+      const manque = (rc.ca !== undefined && rr.micro == null) || (rc.resultat !== undefined && rr.independant == null)
+        || (rc.salaire && rr.salaire == null) || (rc.gerant && rr.gerant == null)
+        || (rc.dividendes !== undefined && rr.dividendes == null);
+      if (manque) { x.chomage = { manque: true, arce: arceP ? chomage(o.chomage, 0, areP, arceP).arce : null }; continue; }
       let revenu = 0;
       if (rc.ca !== undefined) revenu = rr.micro === "ca" ? rc.ca : rc.caAbattu;
       if (rc.resultat !== undefined) revenu += rc.resultat;

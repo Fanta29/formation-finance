@@ -214,6 +214,11 @@ $("#app").innerHTML = `
         <input type="number" id="st-are-mois" value="1500" min="0" step="50">
       </div>
       <div>
+        <label for="st-are-salaire">Ancien salaire mensuel brut
+          <span class="hint">Celui qui a servi au calcul de l'ARE ; 0 si inconnu</span></label>
+        <input type="number" id="st-are-salaire" value="0" min="0" step="100">
+      </div>
+      <div>
         <label for="st-are-reste">Droits restants
           <span class="hint">En mois, à la date de création</span></label>
         <input type="number" id="st-are-reste" value="18" min="0" max="48" step="1">
@@ -480,7 +485,8 @@ $("#st-go").onclick = () => {
     const nets = comparerNets({ categorie: activite === "reglementee" ? "bnc" : activite,
       reglementee: caisse, associes, ca, charges, foyer, capitalBase: val("#st-capital"),
       acre: $("#st-acre").checked,
-      chomage: avecAre ? { areMensuelle: val("#st-are-mois"), moisRestants: val("#st-are-reste") } : null });
+      chomage: avecAre ? { areMensuelle: val("#st-are-mois"), moisRestants: val("#st-are-reste"),
+        salaireAnterieur: val("#st-are-salaire") } : null });
     const chiffres = nets.filter(n => n.net !== null).map(n => n.net);
     const ecart = chiffres.length > 1 ? Math.max(...chiffres) - Math.min(...chiffres) : null;
     const nom = n => n.sousTitre ? `${n.nom} (${n.sousTitre})` : n.nom;
@@ -494,21 +500,25 @@ $("#st-go").onclick = () => {
     let blocChomage = "";
     if (avecAre) {
       const avec = nets.filter(n => n.net !== null);
-      blocChomage = avec.length && avec[0].chomage === null
-        ? alerte(`<b>Allocation chômage.</b> Les règles de cumul de l'ARE avec les revenus d'une activité
-            et le montant de l'ARCE ne sont pas encore vérifiés au registre : ils ne sont pas chiffrés.`)
-        : `<div class="result">
-            <div class="head"><span class="k">Allocation chômage la première année</span>
-              <span class="v">ARE ou ARCE</span></div>
-            ${lignes(avec.map(n => [`${nom(n)} — ARE maintenue (${eur(n.chomage.areMois)} par mois)`,
-              eur(n.chomage.arePremiereAnnee)]).concat(avec.length && avec[0].chomage.arce !== null
-              ? [["ARCE, quelle que soit la forme (capital, en plusieurs versements)", eur(avec[0].chomage.arce)]]
-              : [["ARCE", NC]]))}
-          </div>
-          ${alerte(`<b>Lecture.</b> L'ARE maintenue est réduite selon le revenu d'activité retenu par
-            France Travail pour chaque forme ; les jours non indemnisés sont reportés et prolongent vos
-            droits, ce que ce total de première année ne montre pas. L'ARCE verse une partie des droits
-            restants en capital et met fin au versement mensuel. Le choix se fait avec France Travail.`)}`;
+      const arce = avec.map(n => n.chomage?.arce).find(v => v != null) ?? null;
+      const lignesAre = avec.map(n => [`${nom(n)} — ARE maintenue`,
+        !n.chomage || n.chomage.manque ? NC
+          : `${eur(n.chomage.arePremiereAnnee)} (${eur(n.chomage.areMois)} par mois)`]);
+      const plafonds = avec.find(n => n.chomage && !n.chomage.manque)?.chomage;
+      blocChomage = `<div class="result">
+          <div class="head"><span class="k">Allocation chômage la première année</span>
+            <span class="v">ARE ou ARCE</span></div>
+          ${lignes(lignesAre.concat([["ARCE, quelle que soit la forme (capital, en deux versements)",
+            arce === null ? NC : eur(arce)]]))}
+        </div>
+        ${alerte(`<b>Lecture.</b> L'ARE maintenue est réduite selon le revenu d'activité que France
+          Travail retient pour chaque forme${plafonds && plafonds.plafondDroits !== null
+            ? ` ; le total versé pendant le cumul est plafonné (ici ${eur(plafonds.plafondDroits)})` : ""}${plafonds
+            ? (plafonds.plafondSalaireApplique ? " ; l'ARE et le revenu du mois ne dépassent pas votre ancien salaire"
+              : " ; le plafond lié à votre ancien salaire n'est pas appliqué faute de montant saisi") : ""}.
+          L'ARCE verse une partie des droits restants en capital et met fin au versement mensuel ; elle
+          suppose d'avoir obtenu l'ACRE. « À vérifier » signale une règle qui n'est pas encore au
+          registre vérifié du site. Le choix se fait avec France Travail.`)}`;
     }
     garde = `<h3>Ce que vous gardez</h3>
       <p class="muted">Net en poche estimé sur un an, si tout le bénéfice prévu (${eur(benefice)}) est

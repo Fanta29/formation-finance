@@ -493,8 +493,9 @@ export const P = {
      acre : {
        micro: { facteurTaux: fraction },    // taux de cotisation micro pendant
                                             // l'ACRE = taux normal × facteurTaux
-       nonMicro: {
-         exonerationTotaleJusquaPass: n,    // exonération complète jusqu'à n PASS
+       nonMicro: {                          // facultatif : absent = non chiffré
+         partMax: fraction,                 // part exonérée maximale des cotisations visées
+         exonerationTotaleJusquaPass: n,    // exonération maximale jusqu'à n PASS
          exonerationNulleAPass: n,          // dégressive, nulle à partir de n PASS
          lignesTns: ["libellé", …],         // lignes de tns_cotisations concernées
          lignesSalarie: ["libellé", …]      // lignes de assimile_salarie_cotisations
@@ -502,7 +503,10 @@ export const P = {
      }
      are_cumul : {
        tauxDeduction: fraction,             // ARE du mois = ARE − taux × revenu retenu
-       revenuRetenu: {                      // revenu d'activité pris en compte, selon le cas
+       plafondPartDroits: fraction | absent,// total versé en cumul ≤ fraction × droits restants
+       plafondSalaireAnterieur: true | false, // ARE + revenu ≤ salaire mensuel brut antérieur
+       revenuRetenu: {                      // revenu retenu, selon le cas ; une clé absente
+                                            // = cas non chiffré
          micro: "ca" | "caAbattu",          // chiffre d'affaires, ou après abattement
          independant: "resultat",           // résultat fiscal de l'indépendant au réel
          salaire: "brut" | "net",           // rémunération du dirigeant assimilé salarié
@@ -510,7 +514,8 @@ export const P = {
          dividendes: true | false           // les dividendes sont-ils retenus ?
        }
      }
-     arce : { part: fraction, versements: n } // capital = part × droits restants  */
+     arce : { part: fraction, retenue: fraction, versements: n }
+                                            // capital = part × droits restants × (1 − retenue) */
   eurl_is_gerant: {
     libelle: "EURL ou SARL à l'IS : dividendes et rémunération du gérant majoritaire",
     valeur: { seuilDividendesFraction: 0.10, psSurPartSoumise: false, deductionFraisProRemuneration: true },
@@ -522,12 +527,12 @@ export const P = {
   },
   acre: {
     libelle: "ACRE : exonération partielle de cotisations en début d'activité",
-    valeur: null,
+    valeur: { micro: { facteurTaux: 0.75 } },
     base: "CSS art. L. 131-6-4, D. 131-6-1 et D. 131-6-3 · loi n° 2025-1403 du 30 décembre 2025 (art. 23) · décret n° 2026-69 du 6 février 2026 — textes cités par service-public, non consultés sur Légifrance (accès refusé)",
     doctrine: null,
     source: "https://entreprendre.service-public.gouv.fr/vosdroits/F11677",
-    verifieLe: "2026-12-05", statut: "a_verifier",
-    note: "Non chiffré : la règle des créateurs hors micro ne peut pas être représentée par le moteur. Service-public F11677 (vérifié le 1er juillet 2026) : pour un revenu professionnel « inférieur ou égal à 75 % du plafond annuel de la Sécurité sociale (PASS), c'est-à-dire inférieur ou égal à 36 045 €, le montant de l'exonération est fixé à 25 % de ces cotisations » ; entre 75 % et 100 % du PASS, « l'exonération est dégressive » ; à partir du PASS, elle « n'est pas applicable ». L'exonération maximale est donc de 25 % des cotisations concernées, et non leur totalité : la forme { exonerationTotaleJusquaPass, exonerationNulleAPass } ne porte pas ce taux maximal. La formule exacte de la dégressivité (D. 131-6-1) n'a pas pu être lue. Cotisations concernées : « assurance maladie, maternité, retraite de base, invalidité-décès et allocations familiales », pendant 12 mois. Le revenu comparé au PASS est « le revenu pris en compte lors de la déclaration des revenus réels » : on ne sait pas s'il s'entend avant ou après l'abattement de 26 % (non vérifié). Micro-entrepreneurs : taux égal à « 75 % du taux normal », soit une exonération de 25 %, jusqu'à la fin du 3e trimestre civil suivant le début d'activité ; service-public A18795 (11 février 2026) précise que l'exonération « passe de 50 à 25 % pour les micro-entreprises créées ou reprises à compter du 1er juillet 2026 », et à compter du 1er janvier 2026 pour les autres créateurs. Une création en décembre 2026 relève donc du nouveau régime. Demande à déposer dans les 60 jours ; pas d'ACRE si elle a été obtenue au cours des 3 années précédentes. Les lignes concernées ne peuvent de toute façon pas être désignées tant que tns_cotisations et assimile_salarie_cotisations ne sont pas chiffrés."
+    verifieLe: "2026-12-05", statut: "confirme",
+    note: "Chiffré pour les seuls micro-entrepreneurs : taux égal à 75 % du taux normal pour une création à compter du 1er juillet 2026 (F11677 et A18795, concordants). Hors micro, non chiffré (clé nonMicro absente) : la formule de dégressivité et le revenu comparé au PASS n'ont pas pu être vérifiés, et les barèmes concernés ne sont pas encore au registre. Service-public F11677 (vérifié le 1er juillet 2026) : pour un revenu professionnel « inférieur ou égal à 75 % du plafond annuel de la Sécurité sociale (PASS), c'est-à-dire inférieur ou égal à 36 045 €, le montant de l'exonération est fixé à 25 % de ces cotisations » ; entre 75 % et 100 % du PASS, « l'exonération est dégressive » ; à partir du PASS, elle « n'est pas applicable ». L'exonération maximale est donc de 25 % des cotisations concernées, et non leur totalité : la forme { exonerationTotaleJusquaPass, exonerationNulleAPass } ne porte pas ce taux maximal. La formule exacte de la dégressivité (D. 131-6-1) n'a pas pu être lue. Cotisations concernées : « assurance maladie, maternité, retraite de base, invalidité-décès et allocations familiales », pendant 12 mois. Le revenu comparé au PASS est « le revenu pris en compte lors de la déclaration des revenus réels » : on ne sait pas s'il s'entend avant ou après l'abattement de 26 % (non vérifié). Micro-entrepreneurs : taux égal à « 75 % du taux normal », soit une exonération de 25 %, jusqu'à la fin du 3e trimestre civil suivant le début d'activité ; service-public A18795 (11 février 2026) précise que l'exonération « passe de 50 à 25 % pour les micro-entreprises créées ou reprises à compter du 1er juillet 2026 », et à compter du 1er janvier 2026 pour les autres créateurs. Une création en décembre 2026 relève donc du nouveau régime. Demande à déposer dans les 60 jours ; pas d'ACRE si elle a été obtenue au cours des 3 années précédentes. Les lignes concernées ne peuvent de toute façon pas être désignées tant que tns_cotisations et assimile_salarie_cotisations ne sont pas chiffrés."
   },
   are_cumul: {
     libelle: "ARE : cumul de l'allocation avec les revenus d'une activité créée",
@@ -607,10 +612,12 @@ export const P = {
            libelle: "…",
            payeur: "independant" | "employeur" | "salarie",
            assiette: "<nom>",
-           mode: "tranches" | "progressif",
+           mode: "tranches" | "progressif" | "seuil",
            tranches: [{ jusquaPass: nombre | null, taux }],  // marginal ; null = sans plafond
            points:   [{ pass, taux }],   // progressif : taux interpolé linéairement selon
                                          // assiette / PASS, appliqué à toute l'assiette
+           seuilPass, taux, plafondPass, // seuil : taux appliqué à toute l'assiette (limitée
+                                         // à plafondPass) dès qu'elle dépasse seuilPass
            plancherPass: nombre | absent,// assiette minimale de la ligne, en PASS
            deductibleIR: true | false    // déductible du revenu imposable
          }],
