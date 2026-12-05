@@ -541,7 +541,11 @@ $("#st-go").onclick = () => {
         en réserve ; elle n'est pas une recommandation. L'ACRE n'est appliquée qu'aux formes « tout en
         rémunération » et à la micro-entreprise ; pour un indépendant, le revenu comparé au plafond de
         la sécurité sociale est pris égal au résultat fiscal, le texte ne précisant pas s'il s'entend
-        avant ou après l'abattement d'assiette de 26 %${caisse
+        avant ou après l'abattement d'assiette des indépendants. Le salaire du président est calculé
+        pour une société de moins de onze salariés, hors Alsace-Moselle, avec le taux d'accidents du
+        travail d'une activité de bureau et la prévoyance des cadres au minimum conventionnel ; il ne
+        compte ni mutuelle, ni versement mobilité, ni la CSG-CRDS éventuellement due sur la cotisation
+        patronale de prévoyance${caisse
           ? ". En société d'exercice libéral, une partie des dividendes peut supporter des cotisations"
           : ""}.`)}
       ${blocChomage}`;
