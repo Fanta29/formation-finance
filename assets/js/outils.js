@@ -2,7 +2,13 @@
    et porte le cartouche des paramètres utilisés. */
 import { chrome, $, eur, eur2, pct, sourceTag, alerte, millesime } from "./ui.js";
 import { impotRevenu, dividendes, plusValueImmo, societeDividendes, microEntreprise } from "./calculs.js";
-import { P, exiger, MILLESIME } from "./params.js";
+import { P, exiger, estUtilisable, MILLESIME } from "./params.js";
+
+/* Chiffres cités dans les libellés : tous lus dans le registre. Un paramètre
+   encore « à vérifier » donne une formulation sans chiffre. */
+const fraisPro = estUtilisable("ir_abattement_frais_pro")
+  ? `Après déduction forfaitaire de ${pct(exiger("ir_abattement_frais_pro").taux)} pour frais professionnels et charges déductibles`
+  : "Après déduction pour frais professionnels et charges déductibles";
 import { orienter, nonRetenues } from "./statuts.js";
 
 chrome();
@@ -25,7 +31,7 @@ $("#app").innerHTML = `
     <div class="form-grid">
       <div>
         <label for="ir-rni">Revenu net imposable du foyer
-          <span class="hint">Après abattement de 10 % et charges déductibles</span></label>
+          <span class="hint">${fraisPro}</span></label>
         <input type="number" id="ir-rni" value="45000" min="0" step="100">
       </div>
       <div>
@@ -58,13 +64,8 @@ $("#app").innerHTML = `
       <div>
         <label for="dv-tmi">Taux marginal d'imposition du foyer
           <span class="hint">Celui qui s'appliquerait au dividende</span></label>
-        <select id="dv-tmi">
-          <option value="0">0 %</option>
-          <option value="0.11">11 %</option>
-          <option value="0.30" selected>30 %</option>
-          <option value="0.41">41 %</option>
-          <option value="0.45">45 %</option>
-        </select>
+        <select id="dv-tmi">${exiger("ir_bareme").map((t, i) =>
+          `<option value="${t.taux}"${i === 2 ? " selected" : ""}>${pct(t.taux)}</option>`).join("")}</select>
       </div>
     </div>
     <button class="btn" id="dv-go" style="margin-top:12px">Comparer</button>
@@ -230,7 +231,7 @@ $("#ir-go").onclick = () => {
   l.push(["Taux moyen", pct(r.tauxMoyen)]);
 
   $("#ir-out").innerHTML = bloc("Impôt net dû", eur(r.net), lignes(l),
-    sourceTag("ir_bareme", "ir_parts", "ir_plafond_qf_demi_part", "ir_decote"),
+    sourceTag("ir_bareme", "ir_parts", "ir_plafond_qf_demi_part", "ir_decote", "ir_abattement_frais_pro"),
     alerte(`<b>Ce que ce calcul ne fait pas.</b> Il ignore les réductions et crédits d'impôt,
       la contribution exceptionnelle sur les hauts revenus, les revenus soumis au PFU, et les
       situations particulières (parent isolé, garde alternée, invalidité, ancien combattant),
@@ -248,10 +249,10 @@ $("#dv-go").onclick = () => {
     "Option la moins coûteuse", `${mieux} · ${eur(r.ecart)} d'écart`,
     lignes([
       ["Prélèvements sociaux (identiques dans les deux cas)", eur2(r.ps)],
-      ["PFU — impôt sur le revenu (12,8 %)", eur2(r.pfu.ir)],
+      [`PFU — impôt sur le revenu (${pct(exiger("pfu_part_ir"))})`, eur2(r.pfu.ir)],
       ["PFU — coût total", eur2(r.pfu.total)],
       ["PFU — taux effectif", pct(r.pfu.taux)],
-      ["Barème — base après abattement de 40 %", eur2(r.bareme.base)],
+      [`Barème — base après abattement de ${pct(exiger("dividendes_abattement"))}`, eur2(r.bareme.base)],
       [`Barème — impôt au taux marginal de ${pct(t)}`, eur2(r.bareme.ir)],
       ["Barème — économie liée à la CSG déductible (année suivante)", "− " + eur2(r.bareme.economieCsg)],
       ["Barème — coût total", eur2(r.bareme.total)],
@@ -292,8 +293,8 @@ $("#pv-go").onclick = () => {
   }
 
   const notes = [];
-  if (r.forfaitFraisApplique) notes.push("forfait de frais d'acquisition de 7,5 % appliqué");
-  if (r.forfaitTravauxApplique) notes.push("forfait travaux de 15 % appliqué");
+  if (r.forfaitFraisApplique) notes.push(`forfait de frais d'acquisition de ${pct(exiger("pvimmo_forfait_frais_acquisition"))} appliqué`);
+  if (r.forfaitTravauxApplique) notes.push(`forfait travaux de ${pct(exiger("pvimmo_forfait_travaux"))} appliqué`);
 
   $("#pv-out").innerHTML = bloc("Impôt total", eur(r.total),
     lignes([
@@ -304,24 +305,32 @@ $("#pv-go").onclick = () => {
       ["Plus-value brute", eur2(r.brute)],
       ["Abattement pour durée de détention — IR", pct(r.abIR)],
       ["Plus-value nette imposable à l'IR", eur2(r.netteIR)],
-      ["Impôt sur le revenu (19 %)", eur2(r.impotIR)],
+      [`Impôt sur le revenu (${pct(exiger("pvimmo_taux_ir"))})`, eur2(r.impotIR)],
       ["Abattement pour durée de détention — prélèvements sociaux", pct(r.abPS)],
       ["Plus-value nette soumise aux prélèvements sociaux", eur2(r.nettePS)],
-      ["Prélèvements sociaux (17,2 %)", eur2(r.impotPS)],
+      [`Prélèvements sociaux (${pct(exiger("ps_taux_maintenu"))})`, eur2(r.impotPS)],
       ["Impôt total", eur2(r.total), "total"],
       ["Taux effectif sur la plus-value brute", pct(r.tauxEffectif)]
     ]),
     sourceTag("pvimmo_taux_ir", "ps_taux_maintenu", "pvimmo_abattement_ir",
-      "pvimmo_abattement_ps", "pvimmo_forfait_frais_acquisition", "pvimmo_forfait_travaux"),
+      "pvimmo_abattement_ps", "pvimmo_forfait_frais_acquisition", "pvimmo_forfait_travaux",
+      "pvimmo_forfait_travaux_duree", "pvimmo_surtaxe_seuil", "pvimmo_exoneration_cession"),
     (notes.length ? alerte(`<b>Forfaits appliqués :</b> ${notes.join(", ")}.`) : "") +
-    (r.surtaxeApplicable
-      ? alerte(`<b>Résultat incomplet.</b> La plus-value nette imposable dépasse 50 000 € :
-          la taxe sur les plus-values élevées (CGI art. 1609 nonies G) est due en plus. Son
-          barème n'a pas encore été vérifié tranche par tranche, il n'est donc pas intégré —
-          le montant affiché sous-estime l'impôt réellement dû.`)
-      : "") +
+    (r.surtaxeApplicable === true
+      ? alerte(`<b>Résultat incomplet.</b> La plus-value nette imposable dépasse
+          ${eur(exiger("pvimmo_surtaxe_seuil"))} : la taxe sur les plus-values élevées (CGI art.
+          1609 nonies G) est due en plus. Son barème n'a pas encore été vérifié tranche par tranche,
+          il n'est donc pas intégré — le montant affiché sous-estime l'impôt réellement dû.`)
+      : r.surtaxeApplicable === null
+        ? alerte(`<b>Résultat peut-être incomplet.</b> Au-delà d'un certain montant de plus-value nette
+            imposable, la taxe sur les plus-values élevées (CGI art. 1609 nonies G) s'ajoute. Son
+            seuil et son barème ne sont pas encore vérifiés au registre : elle n'est ni détectée
+            ni calculée ici.`)
+        : "") +
     alerte(`<b>Hors champ de ce calcul.</b> Exonérations (résidence principale, cession
-      inférieure à 15 000 €, retraités sous conditions), abattements exceptionnels en zone
+      ${estUtilisable("pvimmo_exoneration_cession")
+        ? `n'excédant pas ${eur(exiger("pvimmo_exoneration_cession"))}`
+        : "de faible montant"}, retraités sous conditions), abattements exceptionnels en zone
       tendue, régime des non-résidents, biens détenus en LMNP avec réintégration des
       amortissements, et cessions de terrains à bâtir.`));
 };

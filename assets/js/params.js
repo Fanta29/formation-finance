@@ -250,6 +250,16 @@ export const P = {
     note: "Réservé aux immeubles BÂTIS cédés plus de 5 ans après l'acquisition. Simple faculté ; exclu pour les terrains nus. Non cumulable avec les travaux réels."
   },
 
+  pvimmo_forfait_travaux_duree: {
+    libelle: "Forfait travaux : durée de détention minimale",
+    valeur: 5, unite: "ans",
+    base: "CGI art. 150 VB, II-4°",
+    doctrine: "BOI-RFPI-PVI-20-10-20-20",
+    source: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051202577",
+    verifieLe: "2026-08-05",
+    statut: "confirme",
+    note: "Le forfait travaux n'est ouvert que si l'immeuble bâti est cédé plus de 5 ans après son acquisition (strictement). Condition reprise de l'entrée pvimmo_forfait_travaux, vérifiée à la même date sur la même source, et isolée ici pour que le simulateur ne l'écrive pas en dur."
+  },
   pvimmo_surtaxe: {
     libelle: "Taxe sur les plus-values immobilières élevées (> 50 000 €)",
     valeur: null,

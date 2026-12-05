@@ -30,8 +30,10 @@ export function tmi(quotient) {
 
 /** Nombre de parts — cas généraux uniquement (CGI art. 194 I). */
 export function parts({ couple, enfants }) {
-  const base = couple ? 2 : 1;
-  const maj = enfants <= 2 ? enfants * 0.5 : 1 + (enfants - 2);
+  const v = exiger("ir_parts");
+  const base = couple ? v.couple : v.celibataire;
+  const premiers = Math.min(enfants, 2);              // « deux premiers enfants »
+  const maj = premiers * v.deuxPremiersEnfants + Math.max(0, enfants - 2) * v.aPartirDuTroisieme;
   return { base, total: base + maj, demiPartsSupp: maj * 2 };
 }
 
@@ -107,14 +109,16 @@ export function abattementIR(annees) {
   const a = exiger("pvimmo_abattement_ir");
   if (annees < a.debutAnnee) return 0;
   if (annees >= a.exonerationA) return 1;
-  return (Math.min(annees, 21) - 5) * a.tauxCourant;
+  // taux courant de debutAnnee à anneeFinale − 1, taux final l'année anneeFinale
+  const courant = (Math.min(annees, a.anneeFinale - 1) - (a.debutAnnee - 1)) * a.tauxCourant;
+  return annees >= a.anneeFinale ? courant + a.tauxFinal : courant;
 }
 
 export function abattementPS(annees) {
   const a = exiger("pvimmo_abattement_ps");
   if (annees < a.debutAnnee) return 0;
   if (annees >= a.exonerationA) return 1;
-  let t = (Math.min(annees, 21) - 5) * a.tauxCourant;
+  let t = (Math.min(annees, a.anneeIntermediaire - 1) - (a.debutAnnee - 1)) * a.tauxCourant;
   if (annees >= a.anneeIntermediaire) t += a.tauxIntermediaire;
   if (annees > a.anneeIntermediaire) t += (annees - a.anneeIntermediaire) * a.tauxFinal;
   return Math.min(t, 1);
@@ -123,7 +127,7 @@ export function abattementPS(annees) {
 /**
  * Plus-value immobilière des particuliers.
  * @param {object} o prixCession, fraisVente, prixAcquisition, fraisAcquisition
- *                   (null => forfait 7,5 %), travaux (null => forfait 15 % si éligible),
+ *                   (null => forfait légal), travaux (null => forfait légal si éligible),
  *                   annees, bati
  */
 export function plusValueImmo(o) {
@@ -134,7 +138,7 @@ export function plusValueImmo(o) {
 
   const cession = o.prixCession - (o.fraisVente || 0);
   const frais = o.fraisAcquisition == null ? o.prixAcquisition * fFrais : o.fraisAcquisition;
-  const eligibleForfaitTravaux = o.bati && o.annees > 5;
+  const eligibleForfaitTravaux = o.bati && o.annees > exiger("pvimmo_forfait_travaux_duree");
   const travaux = o.travaux == null
     ? (eligibleForfaitTravaux ? o.prixAcquisition * fTrav : 0)
     : o.travaux;
@@ -155,7 +159,8 @@ export function plusValueImmo(o) {
     abIR, abPS, netteIR, nettePS, impotIR, impotPS,
     total: impotIR + impotPS,
     tauxEffectif: brute > 0 ? (impotIR + impotPS) / brute : 0,
-    surtaxeApplicable: netteIR > 50000,
+    // null tant que le seuil n'est pas vérifié : l'interface le dit sans chiffre
+    surtaxeApplicable: estUtilisable("pvimmo_surtaxe_seuil") ? netteIR > exiger("pvimmo_surtaxe_seuil") : null,
     forfaitTravauxApplique: o.travaux == null && eligibleForfaitTravaux,
     forfaitFraisApplique: o.fraisAcquisition == null
   };

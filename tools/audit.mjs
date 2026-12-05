@@ -4,6 +4,7 @@
    existence des clés citées par sourceTag, et intégrité des index de données. */
 import fs from "fs";
 import { P } from "../assets/js/params.js";
+import { controler as controlerCours } from "./params-cours.mjs";
 
 let pb = 0;
 const ko = (...a) => { console.log("  ✗", ...a); pb++; };
@@ -93,9 +94,13 @@ for (const c of employees) {
   if (!classesCss.has(c)) ko(`classe « ${c} » utilisée par le code mais absente de app.css`);
 }
 
+/* 5. tout chiffre du cours relié au registre doit valoir ce que dit le registre */
+const liens = controlerCours();
+for (const e of liens.ecarts) ko(`${e.f} : chiffre relié au registre ${e.msg} — node tools/params-cours.mjs --ecrire`);
+
 const st = s => Object.values(P).filter(p => p.statut === s).length;
 console.log(`Paramètres : ${Object.keys(P).length} — ${st("confirme")} vérifiés, ${st("divergence")} divergence, ${st("a_verifier")} à vérifier`);
 console.log(`Questions : ${somme} · Fragments de cours : ${cours.chapitres.length + cours.sections.length}`);
-console.log(`Pages : ${html.length} · Modules JS : ${js.length} · Classes CSS employées : ${employees.size}`);
+console.log(`Pages : ${html.length} · Modules JS : ${js.length} · Classes CSS employées : ${employees.size} · Chiffres du cours reliés : ${liens.marques}`);
 console.log(pb === 0 ? "AUDIT STRUCTUREL : aucune anomalie" : `AUDIT : ${pb} anomalie(s)`);
 process.exit(pb === 0 ? 0 : 1);
