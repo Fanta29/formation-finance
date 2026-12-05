@@ -82,5 +82,12 @@ att("Seul : SARL et SAS exclues", exclues({ associes: false }) === "sarl,sas" ? 
 att("À plusieurs : formes individuelles et unipersonnelles exclues",
   exclues({ associes: true }) === "ei_reel,eurl,micro,sasu" ? 1 : 0, 1);
 
+const premiere = s => orienter(s)[0].cle;
+att("Projet coopératif à plusieurs : SCOP en tête", premiere({ associes: true, coop: true, activite: "services" }) === "scop" ? 1 : 0, 1);
+att("Location nue à plusieurs : SCI en tête", premiere({ associes: true, activite: "immobilier" }) === "sci" ? 1 : 0, 1);
+att("Profession réglementée : SEL en tête", premiere({ activite: "reglementee" }) === "sel" ? 1 : 0, 1);
+att("Rester salarié, services : portage en tête", premiere({ activite: "bnc", salarie: true }) === "portage" ? 1 : 0, 1);
+att("Portage écarté pour la vente", orienter({ activite: "vente", salarie: true }).find(f => f.cle === "portage").verdict === "exclue" ? 1 : 0, 1);
+
 console.log(ko === 0 ? "\nTOUS LES CONTRÔLES PASSENT\n" : `\n${ko} CONTRÔLE(S) EN ÉCHEC\n`);
 process.exit(ko === 0 ? 0 : 1);

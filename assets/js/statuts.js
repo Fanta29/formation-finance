@@ -140,17 +140,158 @@ export const FORMES = {
   }
 };
 
-/* Formes qui existent mais ne sont pas classées : elles répondent à des
-   situations particulières que le questionnaire ne cherche pas à détecter. */
+/* Formes particulières : elles ne sont présentées comme une piste que si la
+   situation décrite les appelle (activité, projet coopératif, cotation, envie
+   de rester salarié…). Sinon, elles figurent seulement dans la liste finale. */
+export const PARTICULIERES = {
+  portage: {
+    nom: "Portage salarial",
+    sous: "Travailler en indépendant sans créer d'entreprise",
+    court: "Pas de création d'entreprise : une société de portage facture vos clients et vous verse un salaire, après frais de gestion. Pour des prestations de services relevant d'une expertise.",
+    resume: "Vous trouvez vos clients et fixez vos missions, mais c'est une société de portage qui les facture, puis vous verse un salaire après déduction de ses frais de gestion et des cotisations.",
+    fiscal: "Salaire, imposé à l'impôt sur le revenu comme tout salaire.",
+    social: "Salarié du régime général, assurance chômage comprise.",
+    avantages: [
+      "Aucune entreprise à créer, aucune comptabilité à tenir.",
+      "Protection sociale complète du salarié, y compris l'assurance chômage.",
+      "Permet de tester une activité de conseil ou de formation avant de créer une structure."
+    ],
+    inconvenients: [
+      "Frais de gestion de la société de portage, prélevés sur le chiffre d'affaires.",
+      "Cotisations salariales et patronales sur l'essentiel du chiffre d'affaires : à chiffre d'affaires égal, le revenu net est plus faible qu'en micro-entreprise.",
+      "Réservé à des prestations de services relevant d'une expertise : la vente de marchandises en est exclue.",
+      "Rien ne se capitalise dans une structure à vous : ni réserve, ni clientèle cessible."
+    ]
+  },
+  sel: {
+    nom: "Société d'exercice libéral",
+    sous: "SELARL, SELAS… — professions libérales réglementées",
+    court: "Formes de société propres aux professions libérales réglementées, dont le capital est réservé pour l'essentiel aux professionnels en exercice.",
+    resume: "Une société commerciale par sa forme (SELARL, SELAS…), créée pour exercer une profession libérale réglementée. L'essentiel du capital et des droits de vote est réservé aux professionnels en exercice, selon des règles propres à chaque profession.",
+    fiscal: "Impôt sur les sociétés, comme la SARL ou la SAS dont elle reprend la forme.",
+    social: "Celui de la forme retenue (gérant de SELARL, président de SELAS…), sous réserve des règles propres à la profession.",
+    avantages: [
+      "Forme prévue pour l'exercice en société d'une profession réglementée.",
+      "Existe en version à associé unique.",
+      "Permet de laisser une partie du bénéfice dans la société, à l'impôt sur les sociétés."
+    ],
+    inconvenients: [
+      "Ouverture du capital à des non-professionnels très encadrée : peu adaptée à des investisseurs extérieurs.",
+      "Règles de constitution et de fonctionnement fixées en partie par l'ordre professionnel.",
+      "Coûts de création et de fonctionnement d'une société."
+    ]
+  },
+  scp: {
+    nom: "Société civile professionnelle",
+    sous: "SCP — exercice en commun d'une profession réglementée",
+    court: "Société civile réunissant plusieurs professionnels d'une même profession réglementée pour exercer en commun.",
+    resume: "Une société civile qui réunit plusieurs membres d'une même profession libérale réglementée pour exercer en commun.",
+    fiscal: "En principe, chaque associé est imposé à l'impôt sur le revenu sur sa part du bénéfice.",
+    social: "Chaque associé relève du régime de sa profession.",
+    avantages: [
+      "Mise en commun des moyens et de la clientèle entre confrères.",
+      "Imposition directe des associés : pas de double niveau d'imposition."
+    ],
+    inconvenients: [
+      "Responsabilité des associés non limitée à leurs apports.",
+      "Tout le bénéfice est imposé au nom des associés, même s'il reste dans la société.",
+      "Forme à confirmer auprès de l'ordre : elle n'est pas ouverte à toutes les professions."
+    ]
+  },
+  scop: {
+    nom: "SCOP",
+    sous: "Société coopérative et participative",
+    court: "SARL, SAS ou SA dont les salariés détiennent la majorité du capital et des voix ; une personne, une voix.",
+    resume: "Une SARL, une SAS ou une SA dont les salariés associés détiennent la majorité du capital et des droits de vote, avec la règle « une personne, une voix ».",
+    fiscal: "Impôt sur les sociétés ; les bénéfices sont répartis entre salariés, réserves et associés selon des règles propres aux coopératives.",
+    social: "Les associés qui travaillent dans la société, dirigeants compris, sont en principe salariés.",
+    avantages: [
+      "Gouvernance démocratique : le pouvoir ne dépend pas du capital détenu.",
+      "Réserves impartageables qui renforcent durablement les fonds propres.",
+      "Accompagnement possible par le réseau des SCOP."
+    ],
+    inconvenients: [
+      "Rémunération du capital limitée, parts remboursées sans plus-value : peu attractive pour un investisseur.",
+      "Suppose plusieurs associés salariés et un projet collectif réel.",
+      "Contrôle périodique du respect des règles coopératives (révision coopérative)."
+    ]
+  },
+  sa: {
+    nom: "SA",
+    sous: "Société anonyme",
+    court: "Société par actions à la gouvernance fixée par la loi, seule forme courante permettant d'offrir ses titres au public.",
+    resume: "Une société par actions dont la gouvernance est fixée par la loi : conseil d'administration, ou directoire et conseil de surveillance.",
+    fiscal: "Impôt sur les sociétés.",
+    social: "Président du conseil et directeur général rémunérés : assimilés salariés.",
+    avantages: [
+      "Peut offrir ses titres au public et être cotée en bourse, ce que la SAS ne peut pas faire.",
+      "Gouvernance encadrée, lisible pour des actionnaires nombreux.",
+      "Responsabilité des actionnaires limitée à leurs apports."
+    ],
+    inconvenients: [
+      "Capital minimal légal plus élevé que pour les autres sociétés, et nombre minimal d'actionnaires.",
+      "Fonctionnement lourd : conseil, assemblées, formalisme.",
+      "Peu de souplesse dans l'organisation des pouvoirs, comparée à la SAS."
+    ]
+  },
+  sci: {
+    nom: "SCI",
+    sous: "Société civile immobilière",
+    court: "Société civile qui détient et gère un patrimoine immobilier ; ne peut pas exercer d'activité commerciale.",
+    resume: "Une société civile qui détient et gère un ou plusieurs biens immobiliers, le plus souvent loués nus ou occupés par les associés.",
+    fiscal: "Par défaut, chaque associé est imposé sur sa part des loyers, dans la catégorie des revenus fonciers ; option possible pour l'impôt sur les sociétés, aux conséquences lourdes et difficilement réversibles.",
+    social: "Pas de cotisations sociales d'activité ; les revenus fonciers supportent les prélèvements sociaux.",
+    avantages: [
+      "Détention à plusieurs sans les contraintes de l'indivision.",
+      "Transmission progressive possible par donation de parts.",
+      "Règles de gestion et de décision fixées par les statuts."
+    ],
+    inconvenients: [
+      "Responsabilité des associés non limitée à leurs apports, à proportion de leurs parts.",
+      "Formalités, comptabilité et assemblées annuelles.",
+      "Une activité commerciale, location meublée habituelle comprise, peut faire basculer la société à l'impôt sur les sociétés."
+    ]
+  },
+  association: {
+    nom: "Association",
+    sous: "Association « loi de 1901 »",
+    court: "Groupement à but non lucratif : ne convient pas à un projet destiné à enrichir ses membres.",
+    resume: "Un groupement de personnes qui mettent en commun leurs activités dans un but autre que le partage de bénéfices.",
+    fiscal: "En principe hors impôts commerciaux si sa gestion est désintéressée et ses activités lucratives accessoires ; sinon, impôt sur les sociétés, TVA et cotisation foncière.",
+    social: "Dirigeants en principe bénévoles ; salariés au régime général.",
+    avantages: [
+      "Création simple, par déclaration.",
+      "Peut recevoir cotisations, dons et subventions.",
+      "Les dons à une association d'intérêt général ouvrent droit, sous conditions, à une réduction d'impôt pour le donateur."
+    ],
+    inconvenients: [
+      "Aucun partage des bénéfices ni du patrimoine entre les membres.",
+      "Rémunération des dirigeants très encadrée, sous peine de perdre le caractère désintéressé de la gestion.",
+      "Suppose plusieurs membres fondateurs."
+    ]
+  },
+  agricole: {
+    nom: "Exploitation agricole",
+    sous: "Entreprise individuelle agricole, EARL, GAEC, SCEA…",
+    court: "Formes propres à l'agriculture, avec un régime fiscal (bénéfices agricoles) et social (MSA) spécifiques.",
+    resume: "L'activité agricole a ses formes et ses régimes propres : bénéfices agricoles pour l'impôt, Mutualité sociale agricole pour la protection sociale.",
+    fiscal: "Bénéfices agricoles, au régime micro-BA ou au réel ; les sociétés agricoles sont en principe imposées au nom de leurs associés, avec option possible pour l'impôt sur les sociétés.",
+    social: "Exploitants affiliés à la Mutualité sociale agricole (MSA).",
+    avantages: [
+      "Formes conçues pour l'exploitation agricole, seul ou à plusieurs (EARL, GAEC, SCEA).",
+      "Accompagnement à l'installation par les chambres d'agriculture."
+    ],
+    inconvenients: [
+      "Régimes fiscaux et sociaux spécifiques, que ce simulateur ne détaille pas.",
+      "Conditions d'accès propres à chaque forme et à chaque aide à l'installation."
+    ]
+  }
+};
+
+/* Formes jamais proposées par le simulateur : rien dans le questionnaire ne
+   permet de dire qu'elles seraient un bon choix. */
 export const AUTRES_FORMES = [
-  ["Portage salarial", "Pas de création d'entreprise : une société de portage facture vos clients et vous verse un salaire, après frais de gestion. Concerne surtout les prestations intellectuelles (conseil, formation…)."],
-  ["SNC", "Société en nom collectif : associés commerçants, responsables indéfiniment et solidairement des dettes de la société. Rare pour une création."],
-  ["SA", "Société anonyme : gouvernance réglementée (conseil d'administration ou directoire), capital minimal plus élevé ; pensée pour des projets d'envergure."],
-  ["SEL, SCP", "Formes propres aux professions libérales réglementées (avocats, professions de santé, experts-comptables…), encadrées par chaque ordre."],
-  ["SCOP", "Société coopérative dont les salariés détiennent la majorité du capital et des voix."],
-  ["SCI", "Société civile immobilière : détention et gestion d'un patrimoine immobilier, pas d'activité commerciale."],
-  ["Association", "Activité non lucrative, gestion désintéressée : ne convient pas à un projet destiné à enrichir ses membres."],
-  ["EARL, GAEC…", "Formes agricoles, avec un régime fiscal et social propre au secteur."]
+  ["SNC", "Société en nom collectif : associés commerçants, responsables indéfiniment et solidairement des dettes de la société. Choisie pour des raisons précises (confidentialité, reprise d'une activité déjà exercée sous cette forme) qu'un questionnaire ne peut pas détecter."]
 ];
 
 /* -------------------------------------------------------- l'orientation --- */
@@ -165,6 +306,7 @@ const VERDICTS = {
  * Classe les formes selon la situation décrite.
  * @param {object} s  situation :
  *   activite      "vente" | "services" | "bnc" | "reglementee"
+ *                 | "agricole" | "immobilier" | "nonlucratif"
  *   associes      true si plusieurs fondateurs
  *   investisseurs true si une entrée d'investisseurs est envisagée
  *   reserve       true si une partie des bénéfices doit rester dans l'entreprise
@@ -174,6 +316,9 @@ const VERDICTS = {
  *   complement    true si l'activité complète un emploi salarié
  *   tmiHaute      true si le taux marginal du foyer dépasse le taux réduit de l'IS
  *   besoinNet     true si le revenu attendu dépasse le bénéfice prévu
+ *   salarie       true si le créateur préfère garder un statut de salarié
+ *   coop          true si les salariés doivent détenir la majorité du capital
+ *   public        true si le projet vise de nombreux actionnaires ou une cotation
  * @param {object} m  résultat de microEntreprise() — seuls ses champs non nuls
  *                    sont exploités (paramètres vérifiés).
  */
@@ -263,8 +408,89 @@ export function orienter(s, m = {}) {
     SEUL.concat(PLUSIEURS).forEach(k => res[k].contre.push("Le revenu que vous attendez dépasse le bénéfice prévu, avant même cotisations et impôts : le projet est à reprendre quel que soit le statut."));
   }
 
-  return Object.values(res).map(r => {
-    const v = r.exclue ? "exclue" : r.score >= 3 ? "priorite" : r.score >= 0 ? "envisageable" : "moins";
-    return { ...r, ...FORMES[r.cle], verdict: v, verdictLabel: VERDICTS[v].label };
+  /* 11. Activités et projets qui appellent une forme particulière. Une forme
+         particulière n'apparaît que si elle est « active » ; elle a alors ses
+         propres raisons, comme les formes générales. */
+  const sp = Object.fromEntries(Object.keys(PARTICULIERES).map(k => [k, { cle: k, score: 0, pour: [], contre: [], exclue: null, actif: false }]));
+  const act = (k, n, txt) => { sp[k].actif = true; if (txt) { sp[k].score += n; sp[k].pour.push(txt); } };
+  const contre = (k, n, txt) => { sp[k].score -= n; sp[k].contre.push(txt); };
+  const ecarter = (k, txt) => { sp[k].actif = true; sp[k].exclue = sp[k].exclue || txt; };
+  const TOUTES = SEUL.concat(PLUSIEURS);
+
+  if (s.salarie) {
+    if (s.activite === "vente") {
+      ecarter("portage", "Le portage salarial concerne des prestations de services : la vente de marchandises en est exclue.");
+    } else if (s.associes) {
+      ecarter("portage", "Le portage salarial est une relation individuelle entre un consultant et la société de portage : il ne permet pas de s'associer.");
+    } else {
+      act("portage", 3, "Vous gardez un statut de salarié sans créer d'entreprise : c'est l'objet même du portage salarial.");
+      if (s.protection) act("portage", 1, "Protection sociale complète du salarié, assurance chômage comprise.");
+      if (s.investit) contre("portage", 2, "Une activité qui exige investissements, stock ou emprunt se prête mal au portage : vous n'avez pas de structure pour les porter.");
+      if (s.reserve) contre("portage", 1, "Rien ne reste dans une structure à vous : tout est versé sous forme de salaire.");
+      if (s.activite === "reglementee") contre("portage", 2, "Une profession réglementée s'exerce dans les formes prévues par son ordre : le portage n'y est en général pas ouvert.");
+    }
+  }
+
+  if (s.activite === "reglementee") {
+    act("sel", 3, "Forme prévue pour exercer en société une profession libérale réglementée.");
+    if (s.investisseurs) contre("sel", 2, "Le capital est réservé pour l'essentiel aux professionnels en exercice : l'entrée d'investisseurs extérieurs est très encadrée.");
+    if (s.reserve) act("sel", 1, "À l'impôt sur les sociétés, le bénéfice laissé dans la société ne supporte que l'IS.");
+    if (s.associes) {
+      act("scp", 1, "Vous êtes plusieurs professionnels : la SCP organise l'exercice en commun.");
+      if (s.reserve) contre("scp", 1, "Le bénéfice est imposé au nom des associés, même s'il reste dans la société.");
+    }
+    moins(["eurl", "sasu", "sarl", "sas"], 1, "Pour une profession réglementée, l'exercice en société passe en général par une société d'exercice libéral (SELARL, SELAS…) : voir cette forme.");
+  }
+
+  if (s.coop) {
+    if (!s.associes) ecarter("scop", "Une SCOP suppose plusieurs associés salariés.");
+    else {
+      act("scop", 3, "Projet où les salariés détiennent la majorité du capital et des voix : c'est la définition de la SCOP.");
+      if (s.investisseurs) contre("scop", 2, "Le capital y est peu rémunéré et cédé sans plus-value : un investisseur extérieur y trouve peu d'intérêt.");
+    }
+  }
+
+  if (s.public) {
+    if (!s.associes) ecarter("sa", "Une SA suppose plusieurs actionnaires.");
+    else {
+      act("sa", 3, "Offrir ses titres au public ou viser une cotation suppose une SA.");
+      moins(["sas"], 2, "La SAS ne peut pas offrir ses titres au public : une cotation suppose de la transformer en SA.");
+    }
+  }
+
+  if (s.activite === "immobilier") {
+    if (!s.associes) ecarter("sci", "Une société civile suppose plusieurs associés ; seul, on détient en général le bien en direct, dans la catégorie des revenus fonciers.");
+    else act("sci", 3, "Détenir et louer un bien à plusieurs : c'est l'usage le plus courant de la SCI.");
+    exclure(["micro", "ei_reel"], "La location nue n'est pas une activité commerciale ou libérale : les loyers sont des revenus fonciers, hors du régime micro des entreprises et des bénéfices industriels et commerciaux.");
+    moins(["eurl", "sasu", "sarl", "sas"], 2, "Une société commerciale peut détenir l'immeuble, mais à l'impôt sur les sociétés : la plus-value de revente y est taxée sans abattement pour durée de détention.");
+  }
+
+  if (s.activite === "nonlucratif") {
+    act("association", 3, "Le projet ne vise pas à partager des bénéfices : c'est l'objet de l'association.");
+    if (!s.associes) contre("association", 1, "Une association suppose plusieurs membres fondateurs : il vous faudra au moins un cofondateur.");
+    moins(TOUTES, 2, "Une entreprise ou une société a pour but de dégager des bénéfices pour son ou ses titulaires : ce n'est pas l'objet du projet décrit.");
+  }
+
+  if (s.activite === "agricole") {
+    act("agricole", 3, "L'activité agricole relève de formes et de régimes qui lui sont propres.");
+    exclure(["micro"], "L'activité agricole relève des bénéfices agricoles : le régime micro des BIC et des BNC ne s'y applique pas (il existe un régime micro propre, le micro-BA).");
+    moins(["ei_reel", "eurl", "sasu", "sarl", "sas"], 2, "Forme générale possible, mais l'activité agricole relève de règles propres (bénéfices agricoles, MSA) que cette comparaison ne traite pas.");
+  }
+
+  const verdict = r => r.exclue ? "exclue" : r.score >= 3 ? "priorite" : r.score >= 0 ? "envisageable" : "moins";
+  const generales = Object.values(res).map(r => ({ ...r, ...FORMES[r.cle] }));
+  const particulieres = Object.values(sp).filter(r => r.actif)
+    .map(r => ({ ...r, ...PARTICULIERES[r.cle], particuliere: true }));
+  return generales.concat(particulieres).map(r => {
+    const v = verdict(r);
+    return { ...r, verdict: v, verdictLabel: VERDICTS[v].label };
   }).sort((a, b) => VERDICTS[a.verdict].rang - VERDICTS[b.verdict].rang || b.score - a.score);
+}
+
+/** Formes particulières que la situation n'a pas fait apparaître, avec AUTRES_FORMES :
+    ce qui reste à mentionner en fin de résultat. */
+export function nonRetenues(liste) {
+  const vues = new Set(liste.map(f => f.cle));
+  return Object.entries(PARTICULIERES).filter(([k]) => !vues.has(k))
+    .map(([, f]) => [f.nom, f.court]).concat(AUTRES_FORMES);
 }

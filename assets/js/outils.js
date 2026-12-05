@@ -3,7 +3,7 @@
 import { chrome, $, eur, eur2, pct, sourceTag, alerte, millesime } from "./ui.js";
 import { impotRevenu, dividendes, plusValueImmo, societeDividendes, microEntreprise } from "./calculs.js";
 import { P, exiger, MILLESIME } from "./params.js";
-import { orienter, AUTRES_FORMES } from "./statuts.js";
+import { orienter, nonRetenues } from "./statuts.js";
 
 chrome();
 
@@ -105,9 +105,10 @@ $("#app").innerHTML = `
   <section class="card" id="sec-statut">
     <p class="eyebrow">Simulateur 4</p>
     <h2 style="margin-top:0">Quelle forme pour créer votre entreprise ?</h2>
-    <p>Micro-entreprise, entreprise individuelle au réel, EURL, SASU, SARL ou SAS : décrivez votre
-       projet et votre situation, le simulateur indique pour chaque forme ce qui joue pour et
-       contre vous. C'est une grille de lecture pour préparer un rendez-vous avec un
+    <p>Micro-entreprise, entreprise individuelle au réel, EURL, SASU, SARL ou SAS — et, quand votre
+       projet les appelle, portage salarial, société d'exercice libéral, SCP, SCOP, SA, SCI,
+       association ou formes agricoles : décrivez votre projet et votre situation, le simulateur
+       indique pour chaque forme ce qui joue pour et contre vous. C'est une grille de lecture pour préparer un rendez-vous avec un
        expert-comptable, pas un conseil : il ne choisit pas à votre place.</p>
 
     <p class="form-sep">Le projet</p>
@@ -119,6 +120,9 @@ $("#app").innerHTML = `
           <option value="services" selected>Prestations de services commerciales ou artisanales (BIC)</option>
           <option value="bnc">Profession libérale non réglementée (BNC)</option>
           <option value="reglementee">Profession libérale réglementée (ordre professionnel)</option>
+          <option value="agricole">Activité agricole</option>
+          <option value="immobilier">Détenir et louer nu un bien immobilier</option>
+          <option value="nonlucratif">Projet sans but lucratif (culturel, sportif, social…)</option>
         </select>
       </div>
       <div>
@@ -159,6 +163,10 @@ $("#app").innerHTML = `
         <span>Je veux laisser une partie des bénéfices dans l'entreprise pour la développer</span></label>
       <label class="check"><input type="checkbox" id="st-lourd">
         <span>L'activité demande des investissements, du stock ou un emprunt</span></label>
+      <label class="check"><input type="checkbox" id="st-coop">
+        <span>Les salariés doivent détenir la majorité du capital et des voix (projet coopératif)</span></label>
+      <label class="check"><input type="checkbox" id="st-public">
+        <span>Le projet vise de nombreux actionnaires, voire une cotation en bourse</span></label>
     </div>
 
     <p class="form-sep">Votre situation</p>
@@ -176,6 +184,8 @@ $("#app").innerHTML = `
         <span>Je perçois l'allocation chômage (ARE)</span></label>
       <label class="check"><input type="checkbox" id="st-protection">
         <span>Une protection sociale étendue (retraite, prévoyance) est une priorité</span></label>
+      <label class="check"><input type="checkbox" id="st-salarie">
+        <span>Je préférerais rester salarié plutôt que créer une entreprise</span></label>
     </div>
     <button class="btn" id="st-go" style="margin-top:16px">Comparer les formes</button>
     <div id="st-out"></div>
@@ -367,7 +377,12 @@ $("#st-go").onclick = () => {
   const tauxTmi = exiger("ir_bareme")[Number($("#st-tmi").value)].taux;
   const reduit = exiger("is_taux_reduit"), normal = exiger("is_taux_normal");
 
-  const m = microEntreprise(activite === "reglementee" ? "bnc" : activite, ca, charges);
+  /* Le chiffrage micro et le scénario « société à l'IS » ne valent que pour
+     une activité commerciale ou libérale. */
+  const entreprise = ["vente", "services", "bnc", "reglementee"].includes(activite);
+  const m = entreprise
+    ? microEntreprise(activite === "reglementee" ? "bnc" : activite, ca, charges)
+    : { tauxCharges: ca > 0 ? charges / ca : null };
   const liste = orienter({
     activite,
     associes: $("#st-assoc").value === "1",
@@ -378,7 +393,10 @@ $("#st-go").onclick = () => {
     are: $("#st-are").checked,
     protection: $("#st-protection").checked,
     tmiHaute: tauxTmi > reduit.taux,
-    besoinNet: net > benefice
+    besoinNet: net > benefice,
+    salarie: $("#st-salarie").checked,
+    coop: $("#st-coop").checked,
+    public: $("#st-public").checked
   }, m);
 
   const prioritaires = liste.filter(f => f.verdict === "priorite").map(f => f.nom);
@@ -404,7 +422,7 @@ $("#st-go").onclick = () => {
   ];
 
   let societe = "";
-  if (benefice > 0) {
+  if (entreprise && benefice > 0) {
     const sd = societeDividendes(benefice, net);
     societe = `<div class="result">
       <div class="head"><span class="k">Société à l'IS · dirigeant payé uniquement en dividendes</span>
@@ -432,7 +450,7 @@ $("#st-go").onclick = () => {
   }
 
   const constats = [];
-  if (net > benefice) constats.push(alerte(`<b>Le compte n'y est pas.</b> Vous attendez ${eur(net)}
+  if (net > benefice && activite !== "nonlucratif") constats.push(alerte(`<b>Le compte n'y est pas.</b> Vous attendez ${eur(net)}
     nets par an, pour un bénéfice prévu de ${eur(benefice)} avant cotisations et impôts. Aucune
     forme juridique ne comble cet écart : c'est le chiffre d'affaires ou les charges qu'il faut
     revoir.`));
@@ -440,7 +458,14 @@ $("#st-go").onclick = () => {
     peut imposer ou interdire certaines formes (SEL, SCP…) et limiter l'accès à certains régimes.
     Renseignez-vous auprès de lui avant toute démarche : la comparaison ci-dessous ne tient pas
     compte de ces règles.`));
-  constats.push(alerte(`<b>TVA.</b> ${TVA[$("#st-clients").value]}`));
+  if (activite === "immobilier") constats.push(alerte(`<b>Immobilier.</b> Le chiffre d'affaires
+    correspond ici aux loyers. Seul, on détient en général le bien en direct, sans société : les
+    loyers sont alors imposés dans la catégorie des revenus fonciers. La location meublée relève
+    d'autres règles (bénéfices industriels et commerciaux) que cette comparaison ne traite pas.`));
+  if (activite === "agricole") constats.push(alerte(`<b>Activité agricole.</b> La comparaison des
+    formes générales est conçue pour les activités commerciales et libérales. Pour une
+    installation agricole, la chambre d'agriculture est l'interlocuteur de référence.`));
+  if (entreprise) constats.push(alerte(`<b>TVA.</b> ${TVA[$("#st-clients").value]}`));
 
   $("#st-out").innerHTML = `
     <div class="result">
@@ -450,7 +475,7 @@ $("#st-go").onclick = () => {
     ${constats.join("")}
     <div class="statuts">${liste.map(carteForme).join("")}</div>
 
-    <h3>Ce qui se chiffre</h3>
+    ${entreprise ? `<h3>Ce qui se chiffre</h3>
     <div class="result">
       <div class="head"><span class="k">Régime micro</span><span class="v">${m.cotisations === null ? "non chiffré" : eur(m.cotisations) + " de cotisations"}</span></div>
       ${lignes(micro)}
@@ -459,7 +484,7 @@ $("#st-go").onclick = () => {
       taux du régime micro n'ont pas encore été vérifiés à la source officielle pour ${MILLESIME.annee}.
       Le site refuse de calculer avec un chiffre non vérifié : le détail apparaîtra ici dès que le
       registre public des paramètres les aura confirmés.`) : ""}
-    ${societe}
+    ${societe}` : ""}
     ${sourceTag("is_taux_reduit", "is_taux_normal", "pfu_global", "ir_bareme",
       "micro_seuils_ca", "micro_abattements", "micro_taux_cotisations",
       "micro_versement_liberatoire", "tva_franchise_seuils")}
@@ -479,7 +504,6 @@ $("#st-go").onclick = () => {
       coût — formalités, fiscalité de l'apport — qu'il vaut mieux anticiper que subir.`)}
 
     <h3>Les autres formes</h3>
-    <p class="muted">Elles existent mais répondent à des situations particulières que ce
-      questionnaire ne cherche pas à détecter.</p>
-    <ul class="autres">${AUTRES_FORMES.map(([n, t]) => `<li><b>${n}</b> — ${t}</li>`).join("")}</ul>`;
+    <p class="muted">Elles existent, mais rien dans la situation décrite ne les désigne.</p>
+    <ul class="autres">${nonRetenues(liste).map(([n, t]) => `<li><b>${n}</b> — ${t}</li>`).join("")}</ul>`;
 };
