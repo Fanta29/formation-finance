@@ -526,7 +526,11 @@ $("#st-go").onclick = () => {
         </div>
         ${ch ? alerte(`<b>Comment se lisent ces montants.</b> L'ARE maintenue est diminuée de
           ${pct(areP.tauxDeduction)} du revenu d'activité que France Travail retient pour chaque forme :
-          elle tombe à zéro dès que ce revenu atteint ${eur(ch.revenuAnnulant)} par mois. L'ARCE ne
+          elle tombe à zéro dès que ce revenu atteint ${eur(ch.revenuAnnulant)} par mois. Sont retenus
+          le chiffre d'affaires après abattement en micro-entreprise, le bénéfice de l'indépendant, le
+          salaire brut du président de SAS ou de SASU et, parmi les dividendes, la seule part soumise
+          aux cotisations des indépendants : les dividendes d'un président de SAS ou de SASU ne
+          réduisent donc pas l'ARE. L'ARCE ne
           dépend pas du revenu : la moitié est versée au démarrage, l'autre six mois plus tard si
           l'activité se poursuit.${plafonne ? ` Le cumul de l'ARE est plafonné à ${eur(ch.plafondDroits)}
           pour des droits ouverts après une fin de contrat récente (voir le registre) : l'ARE maintenue
@@ -546,7 +550,9 @@ $("#st-go").onclick = () => {
             ? "L'ARE et le revenu du mois ne dépassent pas votre ancien salaire. "
             : "Le plafond lié à votre ancien salaire n'est pas appliqué faute de montant saisi. ") : ""}France
           Travail convertit ensuite le montant en jours indemnisés, d'où de légers écarts. Le calcul
-          suppose un revenu régulier d'un mois à l'autre ; la reprise des droits non consommés en cas
+          suppose un revenu régulier d'un mois à l'autre ; pour un indépendant, il retient le bénéfice
+          fiscal, comme la circulaire de l'Unédic, alors que l'assiette des cotisations est désormais
+          plus basse : si France Travail retenait cette assiette, l'ARE serait plus élevée ; la reprise des droits non consommés en cas
           d'arrêt de l'activité n'est pas modélisée. « À vérifier » signale une forme dont le revenu
           retenu par France Travail n'est pas encore au registre vérifié du site.`)}`;
     }
