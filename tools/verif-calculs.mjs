@@ -90,6 +90,9 @@ att("À plusieurs : formes individuelles et unipersonnelles exclues",
   exclues({ associes: true }) === "ei_reel,eurl,micro,sasu" ? 1 : 0, 1);
 
 const premiere = s => orienter(s)[0].cle;
+att("Réglementée, réserve et investisseurs : SEL devant la SASU", premiere({ activite: "reglementee", reserve: true, investisseurs: true }) === "sel" ? 1 : 0, 1);
+att("Rester salarié, vente : CAE en tête", premiere({ activite: "vente", salarie: true }) === "cae" ? 1 : 0, 1);
+att("Rester salarié à plusieurs : CAE écartée", orienter({ activite: "services", salarie: true, associes: true }).find(f => f.cle === "cae").verdict === "exclue" ? 1 : 0, 1);
 att("Projet coopératif à plusieurs : SCOP en tête", premiere({ associes: true, coop: true, activite: "services" }) === "scop" ? 1 : 0, 1);
 att("Location nue à plusieurs : SCI en tête", premiere({ associes: true, activite: "immobilier" }) === "sci" ? 1 : 0, 1);
 att("Profession réglementée : SEL en tête", premiere({ activite: "reglementee" }) === "sel" ? 1 : 0, 1);
