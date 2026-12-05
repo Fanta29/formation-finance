@@ -465,6 +465,30 @@ export const P = {
     note: "Seuils de base, appréciés sur le CA HT de l'année civile précédente : 85 000 € pour les livraisons de biens, ventes à consommer sur place et hébergement ; 37 500 € pour les autres prestations de services. Clé bnc : le BOFiP précise que « le caractère commercial ou non commercial des opérations réalisées est sans incidence » — des prestations BNC relèvent donc du seuil de 37 500 € (service-public F21746 donne aussi 37 500 € pour les activités libérales, sauf avocat). Seuils majorés : 93 500 € et 41 250 € ; leur dépassement en cours d'année fait perdre la franchise dès le jour du dépassement ; un CA compris entre le seuil de base et le seuil majoré la fait perdre au 1er janvier suivant. Seuils particuliers non couverts : avocats (50 000 € / 55 000 € pour les activités réglementées) et auteurs-artistes (50 000 € / 55 000 €), 35 000 € / 38 500 € pour leurs autres activités. Réforme : la LF 2025 prévoyait un seuil unique de 25 000 € ; service-public indique que cette proposition « a été abandonnée » et que les seuils 2026 « restent inchangés » ; le BOFiP a intégré au 01/07/2026 la loi n° 2025-1044 du 3 novembre 2025. Recoupé avec service-public F21746 (https://entreprendre.service-public.gouv.fr/vosdroits/F21746) et autoentrepreneur.urssaf.fr."
   },
 
+  /* Chiffres cités par les simulateurs, pas encore au registre. Formes attendues
+     de `valeur` (clés lues par calculs.js et outils.js) :
+       pvimmo_surtaxe_seuil         nombre, en € de plus-value nette imposable
+       pvimmo_exoneration_cession   nombre, en € de prix de cession
+       ir_abattement_frais_pro      { taux, minimum, plafond }, en fraction et en €  */
+  pvimmo_surtaxe_seuil: {
+    libelle: "Taxe sur les plus-values immobilières élevées : seuil de déclenchement",
+    valeur: null, base: null, doctrine: null, source: null,
+    verifieLe: null, statut: "a_verifier",
+    note: "Montant de plus-value nette imposable au-delà duquel la taxe est due. Distinct du barème de la taxe (entrée pvimmo_surtaxe), qui comporte des mécanismes de lissage. Base légale à relever dans le texte lors de la vérification."
+  },
+  pvimmo_exoneration_cession: {
+    libelle: "Plus-value immobilière : exonération des cessions de faible montant",
+    valeur: null, base: null, doctrine: null, source: null,
+    verifieLe: null, statut: "a_verifier",
+    note: "Prix de cession en dessous duquel la plus-value est exonérée. Relever aussi la règle d'appréciation en cas de bien détenu en indivision ou par un couple. Base légale à relever dans le texte lors de la vérification."
+  },
+  ir_abattement_frais_pro: {
+    libelle: "Salaires : déduction forfaitaire pour frais professionnels",
+    valeur: null, base: null, doctrine: null, source: null,
+    verifieLe: null, statut: "a_verifier",
+    note: "Taux de la déduction forfaitaire, avec son minimum et son plafond pour les revenus de l'année. Distinguer l'année de perception des revenus de l'année d'imposition. Base légale à relever dans le texte lors de la vérification."
+  },
+
   apport_cession: {
     libelle: "Apport-cession : quota et délai de réinvestissement",
     valeur: null, base: "CGI art. 150-0 B ter", doctrine: null, source: null,
