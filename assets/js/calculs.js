@@ -377,6 +377,34 @@ export function facteurAcre(revenu, nonMicro, pass) {
 export function exonerationAcre(lignes, libelles, facteur) {
   return facteur * somme(lignes.filter(l => libelles.includes(l.libelle)), l => l.montant);
 }
+
+/**
+ * ACRE hors micro, selon l'art. D. 131-6-1 CSS : jusqu'au premier seuil, part
+ * maximale des cotisations dues ; entre les deux seuils, part maximale des
+ * cotisations calculées AU PREMIER SEUIL (E), réduite linéairement jusqu'au
+ * second : 0,25 E / 0,25 PSS × (PSS − R) dans le texte.
+ * @param lignesR  lignes calculées pour le revenu R
+ * @param lignesA  lignes calculées pour un revenu égal au premier seuil
+ */
+export function acreNonMicro(R, lignesR, lignesA, libelles, nm, pass) {
+  const a = nm.exonerationTotaleJusquaPass * pass, b = nm.exonerationNulleAPass * pass;
+  if (R <= a) return exonerationAcre(lignesR, libelles, nm.partMax);
+  if (R >= b) return 0;
+  return exonerationAcre(lignesA, libelles, nm.partMax) * (b - R) / (b - a);
+}
+
+/**
+ * ACRE en micro, selon l'art. D. 131-6-3 CSS : taux réduit = taux normal × facteur,
+ * arrondi au pas supérieur ; l'économie ne porte que sur le chiffre d'affaires
+ * correspondant, après abattement, à un revenu de `plafondRevenuPass` PASS.
+ */
+export function acreMicro(ca, taux, abattement, micro, pass) {
+  const pas = micro.arrondiSuperieur ?? 0;
+  const brut = taux * micro.facteurTaux;
+  const reduit = pas ? Math.ceil(brut / pas - 1e-9) * pas : brut;
+  const plafond = micro.plafondRevenuPass != null ? micro.plafondRevenuPass * pass / (1 - abattement) : Infinity;
+  return { tauxReduit: reduit, economie: (taux - reduit) * Math.min(Math.max(0, ca), plafond) };
+}
 const acreParams = () => estUtilisable("acre") ? exiger("acre") : null;
 
 /* Répartition rémunération / dividendes ------------------------------ */
@@ -498,7 +526,9 @@ export function comparerNets(o) {
       revenuChomage: { ca: o.ca, caAbattu: m.baseImposable }
     };
     if (m.versementLiberatoire !== null) x.variantes.push(["Net avec le versement libératoire, si vous y avez droit", B - m.cotisations - m.versementLiberatoire]);
-    if (o.acre) x.variantes.push([ACRE, acre?.micro ? m.cotisations * (1 - acre.micro.facteurTaux) : null]);
+    if (o.acre) x.variantes.push([ACRE, acre?.micro
+      ? acreMicro(o.ca, exiger("micro_taux_cotisations")[o.categorie], m.abattement, acre.micro, exiger("pass_annuel")).economie
+      : null]);
     res.push(x);
   }
 
@@ -515,8 +545,12 @@ export function comparerNets(o) {
       detail: [["Cotisations et contributions sociales", c.total], ["Impôt sur le revenu supplémentaire du foyer", ir]],
       variantes: [], revenuChomage: { resultat: c.resultatFiscal }
     };
-    if (o.acre) x.variantes.push([ACRE, acre?.nonMicro
-      ? exonerationAcre(c.lignes, acre.nonMicro.lignesTns, facteurAcre(c.resultatFiscal, acre.nonMicro, tns.pass))
+    /* Indépendant : le revenu R comparé au PASS reste à préciser (avant ou après
+       l'abattement d'assiette) ; tant que lignesTns n'est pas renseigné, rien n'est chiffré. */
+    if (o.acre) x.variantes.push([ACRE, acre?.nonMicro?.lignesTns
+      ? acreNonMicro(c.resultatFiscal, c.lignes,
+          cotisationsIndependant(acre.nonMicro.exonerationTotaleJusquaPass * tns.pass, tns.b, tns.pass).lignes,
+          acre.nonMicro.lignesTns, acre.nonMicro, tns.pass)
       : null]);
     res.push(x);
   }
@@ -548,8 +582,10 @@ export function comparerNets(o) {
                ["Impôt sur le revenu supplémentaire du foyer", x1.ir]],
       variantes: [], revenuChomage: { salaire: { brut: x1.revenuSalaire, net: x1.netSalaire } }
     };
-    if (o.acre) x.variantes.push([ACRE, acre?.nonMicro
-      ? exonerationAcre(x1.lignesSalaire, acre.nonMicro.lignesSalarie, facteurAcre(x1.brut, acre.nonMicro, sal.pass))
+    if (o.acre) x.variantes.push([ACRE, acre?.nonMicro?.lignesSalarie
+      ? acreNonMicro(x1.brut, x1.lignesSalaire,
+          cotisationsSalaire(acre.nonMicro.exonerationTotaleJusquaPass * sal.pass, sal.b, sal.pass).lignes,
+          acre.nonMicro.lignesSalarie, acre.nonMicro, sal.pass)
       : null]);
     res.push(x);
   }

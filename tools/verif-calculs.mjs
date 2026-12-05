@@ -2,7 +2,8 @@
    À exécuter à chaque modification de params.js ou calculs.js :  node tools/verif-calculs.mjs */
 import { impotRevenu, baremeIR, parts, dividendes, plusValueImmo, abattementIR, abattementPS,
   impotSocietes, societeDividendes, microEntreprise, cotisationsIndependant, cotisationsSalaire,
-  salairePourBudget, irSupplementaire, sasuMixte, eurlIS, chomage, facteurAcre, montantLigne } from "../assets/js/calculs.js";
+  salairePourBudget, irSupplementaire, sasuMixte, eurlIS, chomage, facteurAcre, montantLigne,
+  acreNonMicro, acreMicro } from "../assets/js/calculs.js";
 import { orienter } from "../assets/js/statuts.js";
 import { exiger } from "../assets/js/params.js";
 
@@ -180,6 +181,22 @@ att("ARCE, retenue", chomage({ areMensuelle: 1500, moisRestants: 18 }, 0, areF, 
 const lS = { mode: "seuil", seuilPass: 1, taux: 0.0014, plafondPass: 8 };
 att("Mode seuil, sous le seuil", montantLigne(lS, 40000, PASSF), 0, 0.001);
 att("Mode seuil, au-delà", montantLigne(lS, 50000, PASSF), 70, 0.001);
+// ACRE hors micro, art. D. 131-6-1 : lignes fictives « m » de 1 000 € au revenu R, E = 800 € au seuil.
+// R = 30 000 ≤ 0,75 × 40 000 → 25 % × 1 000 = 250 ; R = 35 000 → 25 % × 800 × (40 000 − 35 000) / 10 000 = 100
+const lR = [{ libelle: "m", montant: 1000 }], lA = [{ libelle: "m", montant: 800 }];
+const nmD = { partMax: 0.25, exonerationTotaleJusquaPass: 0.75, exonerationNulleAPass: 1 };
+att("ACRE D. 131-6-1, sous le seuil", acreNonMicro(30000, lR, lA, ["m"], nmD, PASSF), 250, 0.001);
+att("ACRE D. 131-6-1, dégressive sur E au seuil", acreNonMicro(35000, lR, lA, ["m"], nmD, PASSF), 100, 0.001);
+// formule du texte : 0,25 E / 0,25 PSS × (PSS − R) = 0,25 × 800 / 10 000 × 5 000 = 100 (même résultat)
+// ACRE micro, art. D. 131-6-3 : 12,3 % × 75 % = 9,225 % → arrondi au dixième supérieur 9,3 % ;
+// CA 100 000, plafond 40 000 / (1 − 0,71) = 137 931 non atteint → économie (12,3 − 9,3) % × 100 000 = 3 000
+const am = acreMicro(100000, 0.123, 0.71, { facteurTaux: 0.75, arrondiSuperieur: 0.001, plafondRevenuPass: 1 }, PASSF);
+att("ACRE micro, taux arrondi", am.tauxReduit, 0.093, 0.0000001);
+att("ACRE micro, économie", am.economie, 3000, 0.01);
+// 21,2 % × 75 % = 15,9 % pile (pas d'arrondi parasite) ; CA 200 000 plafonné à 40 000 / 0,5 = 80 000 → 5,3 % × 80 000 = 4 240
+const am2 = acreMicro(200000, 0.212, 0.5, { facteurTaux: 0.75, arrondiSuperieur: 0.001, plafondRevenuPass: 1 }, PASSF);
+att("ACRE micro, taux exact", am2.tauxReduit, 0.159, 0.0000001);
+att("ACRE micro, CA plafonné", am2.economie, 4240, 0.01);
 // progressif plafonné à 3 PASS : assiette 200 000 → base 120 000 (3 PASS), taux au point 3 PASS = 8,5 %
 const lP = { mode: "progressif", points: [{ pass: 0, taux: 0 }, { pass: 3, taux: 0.085 }], plafondPass: 3 };
 att("Progressif plafonné", montantLigne(lP, 200000, PASSF), 10200, 0.01);
