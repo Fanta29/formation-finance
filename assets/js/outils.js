@@ -501,26 +501,54 @@ $("#st-go").onclick = () => {
     if (avecAre) {
       const avec = nets.filter(n => n.net !== null);
       const arce = avec.map(n => n.chomage?.arce).find(v => v != null) ?? null;
-      const lignesAre = avec.map(n => [`${nom(n)} — ARE maintenue`,
-        !n.chomage || n.chomage.manque ? NC
-          : `${eur(n.chomage.arePremiereAnnee)} (${eur(n.chomage.areMois)} par mois)`]);
-      const plafonds = avec.find(n => n.chomage && !n.chomage.manque)?.chomage;
-      blocChomage = `<div class="result">
-          <div class="head"><span class="k">Allocation chômage la première année</span>
+      const ch = avec.find(n => n.chomage && !n.chomage.manque)?.chomage;
+      const areP = ch ? exiger("are_cumul") : null;
+      const lignesAre = avec.map(n => !n.chomage || n.chomage.manque
+        ? [`${nom(n)} — ARE maintenue la première année`, NC]
+        : [`${nom(n)} — ARE maintenue la première année (${eur(n.chomage.areMois)} par mois)`,
+            eur(n.chomage.arePremiereAnnee)]);
+      const plafonne = ch && ch.plafondDroits !== null;
+      const finPlafond = avec.map(n => n.chomage).filter(c => c && !c.manque && c.moisAvantMaximum !== null
+        && c.moisAvantMaximum <= val("#st-are-reste"));
+      blocChomage = `<h3>ARE maintenue ou ARCE : comparer avant de choisir</h3>
+        <p class="muted">Les deux voies s'excluent : on garde l'allocation chaque mois, réduite selon
+          les revenus de l'activité, ou on demande une partie des droits restants en capital.</p>
+        <div class="result">
+          <div class="head"><span class="k">Allocation chômage selon la voie choisie</span>
             <span class="v">ARE ou ARCE</span></div>
-          ${lignes(lignesAre.concat([["ARCE, quelle que soit la forme (capital, en deux versements)",
-            arce === null ? NC : eur(arce)]]))}
+          ${lignes(lignesAre.concat([
+            [arce === null ? "ARCE, quelle que soit la forme"
+              : `ARCE, quelle que soit la forme (deux versements de ${eur(arce / 2)})`,
+              arce === null ? NC : eur(arce), "total"],
+            ...(ch ? [[plafonne ? "ARE maintenue, au plus, toutes années confondues"
+              : "ARE maintenue, au plus : vos droits restants", eur(ch.areMaximum)]] : [])
+          ]))}
         </div>
-        ${alerte(`<b>Lecture.</b> L'ARE maintenue est réduite selon le revenu d'activité que France
-          Travail retient pour chaque forme${plafonds && plafonds.plafondDroits !== null
-            ? ` ; le total versé pendant le cumul est plafonné (ici ${eur(plafonds.plafondDroits)}), plafond qui ne
-              vise que les droits ouverts après une fin de contrat récente (voir le registre)` : ""}${plafonds
-            ? (plafonds.plafondSalaireApplique ? " ; l'ARE et le revenu du mois ne dépassent pas votre ancien salaire"
-              : " ; le plafond lié à votre ancien salaire n'est pas appliqué faute de montant saisi") : ""}.
-          France Travail convertit ensuite le montant en jours indemnisés, d'où de légers écarts.
-          L'ARCE verse une partie des droits restants en capital et met fin au versement mensuel ; elle
-          suppose d'avoir obtenu l'ACRE. « À vérifier » signale une règle qui n'est pas encore au
-          registre vérifié du site. Le choix se fait avec France Travail.`)}`;
+        ${ch ? alerte(`<b>Comment se lisent ces montants.</b> L'ARE maintenue est diminuée de
+          ${pct(areP.tauxDeduction)} du revenu d'activité que France Travail retient pour chaque forme :
+          elle tombe à zéro dès que ce revenu atteint ${eur(ch.revenuAnnulant)} par mois. L'ARCE ne
+          dépend pas du revenu : la moitié est versée au démarrage, l'autre six mois plus tard si
+          l'activité se poursuit.${plafonne ? ` Le cumul de l'ARE est plafonné à ${eur(ch.plafondDroits)}
+          pour des droits ouverts après une fin de contrat récente (voir le registre) : l'ARE maintenue
+          ne peut alors verser au total guère plus que l'ARCE, mais elle le fait mois par mois, et
+          seulement tant que le revenu reste sous ce seuil.` : ""}${finPlafond.length ? ` Au rythme
+          calculé, ce maximum serait atteint au bout de ${finPlafond.map(c =>
+            Math.ceil(c.moisAvantMaximum)).filter((v, k, a) => a.indexOf(v) === k).join(" ou ")} mois selon la forme.` : ""}`) : ""}
+        ${alerte(`<b>Ce qui fait pencher d'un côté ou de l'autre.</b> Un revenu d'activité faible ou
+          incertain les premiers mois rapproche l'ARE maintenue de l'allocation entière et garde une
+          rentrée chaque mois. Un revenu qui dépasse vite le seuil ci-dessus réduit l'ARE à peu de chose,
+          voire à rien : l'ARCE permet alors de percevoir une partie des droits. Elle convient aussi à
+          un projet qui a besoin d'un apport au démarrage. L'ARCE met fin au versement mensuel, suppose
+          d'avoir obtenu l'ACRE et, selon France Travail, est imposable, ce que ce calcul n'intègre pas.
+          ${$("#st-acre").checked ? "" : "Cochez « Je compte demander l'ACRE » pour voir aussi son effet sur vos cotisations. "}Ces
+          éléments sont généraux : le choix vous appartient et se fait avec France Travail.`)}
+        ${alerte(`<b>Limites.</b> ${ch ? (ch.plafondSalaireApplique
+            ? "L'ARE et le revenu du mois ne dépassent pas votre ancien salaire. "
+            : "Le plafond lié à votre ancien salaire n'est pas appliqué faute de montant saisi. ") : ""}France
+          Travail convertit ensuite le montant en jours indemnisés, d'où de légers écarts. Le calcul
+          suppose un revenu régulier d'un mois à l'autre ; la reprise des droits non consommés en cas
+          d'arrêt de l'activité n'est pas modélisée. « À vérifier » signale une forme dont le revenu
+          retenu par France Travail n'est pas encore au registre vérifié du site.`)}`;
     }
     garde = `<h3>Ce que vous gardez</h3>
       <p class="muted">Net en poche estimé sur un an, si tout le bénéfice prévu (${eur(benefice)}) est
@@ -588,10 +616,10 @@ $("#st-go").onclick = () => {
     nets par an, pour un bénéfice prévu de ${eur(benefice)} avant cotisations et impôts. Aucune
     forme juridique ne comble cet écart : c'est le chiffre d'affaires ou les charges qu'il faut
     revoir.`));
-  if ($("#st-are").checked) constats.push(alerte(`<b>Allocation chômage.</b> Deux voies existent
-    en principe : conserver l'ARE chaque mois, réduite selon les revenus de l'activité, ou demander
-    le versement d'une partie des droits restants en capital (ARCE). Le choix se fait avec
-    France Travail ; ses règles ne sont pas modélisées ici.`));
+  if ($("#st-are").checked) constats.push(alerte(`<b>Allocation chômage.</b> Deux voies existent :
+    conserver l'ARE chaque mois, réduite selon les revenus de l'activité, ou demander le versement
+    d'une partie des droits restants en capital (ARCE). Elles sont chiffrées et comparées plus bas,
+    sous « Ce que vous gardez ».`));
   if (activite === "reglementee") constats.push(alerte(`<b>Profession réglementée.</b> Votre ordre
     peut imposer ou interdire certaines formes (SEL, SCP…) et limiter l'accès à certains régimes.
     Renseignez-vous auprès de lui avant toute démarche : la comparaison ci-dessous ne tient pas

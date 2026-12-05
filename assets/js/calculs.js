@@ -486,6 +486,13 @@ export function chomage(c, revenuAnnuel, areP, arceP) {
   return {
     areMois: parMois, arePremiereAnnee: premiere, reliquat, plafondDroits,
     plafondSalaireApplique: plafondSalaire,
+    /* Revenu mensuel retenu à partir duquel la réduction absorbe toute l'ARE. */
+    revenuAnnulant: areP.tauxDeduction > 0 ? are / areP.tauxDeduction : null,
+    /* Ce que l'ARE maintenue peut verser au plus, toutes années confondues :
+       le plafond de part des droits s'il s'applique, sinon les droits restants. */
+    areMaximum: plafondDroits ?? reliquat,
+    /* Mois de cumul au rythme actuel avant d'atteindre ce maximum. */
+    moisAvantMaximum: parMois > 0 ? (plafondDroits ?? reliquat) / parMois : null,
     arce: arceP ? arceP.part * reliquat * (1 - (arceP.retenue ?? 0)) : null
   };
 }

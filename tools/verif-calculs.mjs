@@ -163,6 +163,15 @@ att("EURL à l'IS, tout en rémunération", eurlIS(48000, 1, fSeul, 10000, tnsF,
 const ch = chomage({ areMensuelle: 1500, moisRestants: 18 }, 12000, { tauxDeduction: 0.70 }, { part: 0.60 });
 att("ARE maintenue, première année", ch.arePremiereAnnee, 9600, 0.01);
 att("ARCE", ch.arce, 16200, 0.01);
+// ARE nulle dès que 70 % du revenu mensuel atteint l'ARE : 1 500 / 0,70 = 2 142,86 €/mois
+att("ARE, revenu qui l'annule", ch.revenuAnnulant, 2142.857, 0.001);
+// sans plafond de part : maximum = droits restants 27 000 ; 27 000 / 800 = 33,75 mois
+att("ARE, maximum sans plafond", ch.areMaximum, 27000, 0.01);
+att("ARE, mois avant le maximum", ch.moisAvantMaximum, 33.75, 0.001);
+// plafond de 60 % : 16 200 ; 16 200 / 800 = 20,25 mois
+const chP = chomage({ areMensuelle: 1500, moisRestants: 18 }, 12000, { tauxDeduction: 0.70, plafondPartDroits: 0.60 }, null);
+att("ARE, maximum plafonné", chP.areMaximum, 16200, 0.01);
+att("ARE, mois avant le plafond", chP.moisAvantMaximum, 20.25, 0.001);
 // exonération dégressive entre 0,75 et 1 PASS : 35 000 € → (40 000 − 35 000) / 10 000 = 0,5
 att("ACRE dégressive", facteurAcre(35000, { exonerationTotaleJusquaPass: 0.75, exonerationNulleAPass: 1 }, PASSF), 0.5, 0.0001);
 
