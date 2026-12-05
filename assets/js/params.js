@@ -513,27 +513,39 @@ export const P = {
      arce : { part: fraction, versements: n } // capital = part × droits restants  */
   eurl_is_gerant: {
     libelle: "EURL ou SARL à l'IS : dividendes et rémunération du gérant majoritaire",
-    valeur: null, base: null, doctrine: null, source: null,
-    verifieLe: null, statut: "a_verifier",
-    note: "Fraction du capital, des primes d'émission et des comptes courants d'associé au-delà de laquelle les dividendes du gérant majoritaire sont soumis aux cotisations sociales ; traitement de cette part au regard des prélèvements sociaux ; déduction forfaitaire pour frais professionnels sur sa rémunération. Base légale à relever dans le texte lors de la vérification."
+    valeur: { seuilDividendesFraction: 0.10, psSurPartSoumise: false, deductionFraisProRemuneration: true },
+    base: "CSS art. L. 136-6 étendu par la loi n° 2012-1404 du 17 décembre 2012 (art. 11), selon le BOFiP · CGI art. 62 et art. 83, 3° (déduction pour frais) — articles cités par le BOFiP ; textes Légifrance non consultés (accès refusé depuis l'environnement de vérification)",
+    doctrine: "BOI-RPPM-PVBMI-40-30-30-20 (version du 05/10/2016) · BOI-RSA-GER-20 § 10 (version du 12/09/2012)",
+    source: "https://bofip.impots.gouv.fr/bofip/3785-PGP.html/identifiant=BOI-RPPM-PVBMI-40-30-30-20-20161005",
+    verifieLe: "2026-12-05", statut: "confirme",
+    note: "Seuil : le BOFiP réintègre dans l'assiette des cotisations et contributions sur les revenus d'activité « la fraction des revenus distribués et des intérêts de compte courant d'associés payés aux intéressés qui excède 10 % du capital social, des primes d'émission et des sommes versées en compte courant détenus en toute propriété ou en usufruit par le travailleur non salarié non agricole, son conjoint ou le partenaire auquel il est lié par un pacte civil de solidarité ou leurs enfants mineurs non émancipés ». Recoupé avec la brochure pratique IR 2026 d'impots.gouv (revenus distribués « pour leur fraction qui excède 10 % du capital social, des primes d'émission et des sommes versées en compte courant », https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2026/pdf_som/08-RCM_121a136.pdf). Service-public F36065 (vérifié le 26 avril 2024) ne cite que « 10 % du capital social », sans les primes ni les comptes courants : formulation simplifiée, le texte du BOFiP est retenu. Le simulateur n'applique pas le seuil aux intérêts de comptes courants ni aux titres du conjoint et des enfants. Prélèvements sociaux : BOFiP, « cette fraction des revenus distribués et des intérêts n'est pas comprise dans l'assiette des prélèvements sociaux dus au titre des revenus du patrimoine ou des produits de placement » ; brochure IR 2026 : ces revenus « sont exclus de la base soumise aux prélèvements sociaux et n'ouvrent pas droit à CSG déductible ». Frais professionnels : BOI-RSA-GER-20 § 10, la rémunération des gérants de l'article 62 est déterminée « après déduction des cotisations et primes mentionnées à l'article 154 bis, selon les règles prévues en matière de traitements et salaires », ce qui permet « soit [de pratiquer] la déduction forfaitaire de 10 %, soit [de justifier] de leurs frais réels » ; service-public F36065 confirme que cette rémunération est imposable « dans la catégorie des traitements et salaires »."
   },
   acre: {
     libelle: "ACRE : exonération partielle de cotisations en début d'activité",
-    valeur: null, base: null, doctrine: null, source: null,
-    verifieLe: null, statut: "a_verifier",
-    note: "Taux réduit des micro-entrepreneurs pendant l'ACRE, et exonération dégressive des autres créateurs selon leur revenu, cotisations concernées, durée et conditions d'éligibilité. Les règles ont changé en cours d'année 2026 : relever celles applicables à la date de début d'activité retenue."
+    valeur: null,
+    base: "CSS art. L. 131-6-4, D. 131-6-1 et D. 131-6-3 · loi n° 2025-1403 du 30 décembre 2025 (art. 23) · décret n° 2026-69 du 6 février 2026 — textes cités par service-public, non consultés sur Légifrance (accès refusé)",
+    doctrine: null,
+    source: "https://entreprendre.service-public.gouv.fr/vosdroits/F11677",
+    verifieLe: "2026-12-05", statut: "a_verifier",
+    note: "Non chiffré : la règle des créateurs hors micro ne peut pas être représentée par le moteur. Service-public F11677 (vérifié le 1er juillet 2026) : pour un revenu professionnel « inférieur ou égal à 75 % du plafond annuel de la Sécurité sociale (PASS), c'est-à-dire inférieur ou égal à 36 045 €, le montant de l'exonération est fixé à 25 % de ces cotisations » ; entre 75 % et 100 % du PASS, « l'exonération est dégressive » ; à partir du PASS, elle « n'est pas applicable ». L'exonération maximale est donc de 25 % des cotisations concernées, et non leur totalité : la forme { exonerationTotaleJusquaPass, exonerationNulleAPass } ne porte pas ce taux maximal. La formule exacte de la dégressivité (D. 131-6-1) n'a pas pu être lue. Cotisations concernées : « assurance maladie, maternité, retraite de base, invalidité-décès et allocations familiales », pendant 12 mois. Le revenu comparé au PASS est « le revenu pris en compte lors de la déclaration des revenus réels » : on ne sait pas s'il s'entend avant ou après l'abattement de 26 % (non vérifié). Micro-entrepreneurs : taux égal à « 75 % du taux normal », soit une exonération de 25 %, jusqu'à la fin du 3e trimestre civil suivant le début d'activité ; service-public A18795 (11 février 2026) précise que l'exonération « passe de 50 à 25 % pour les micro-entreprises créées ou reprises à compter du 1er juillet 2026 », et à compter du 1er janvier 2026 pour les autres créateurs. Une création en décembre 2026 relève donc du nouveau régime. Demande à déposer dans les 60 jours ; pas d'ACRE si elle a été obtenue au cours des 3 années précédentes. Les lignes concernées ne peuvent de toute façon pas être désignées tant que tns_cotisations et assimile_salarie_cotisations ne sont pas chiffrés."
   },
   are_cumul: {
     libelle: "ARE : cumul de l'allocation avec les revenus d'une activité créée",
-    valeur: null, base: null, doctrine: null, source: null,
-    verifieLe: null, statut: "a_verifier",
-    note: "Règle de réduction de l'allocation mensuelle en fonction des revenus de l'activité, revenu retenu selon le statut (micro, indépendant au réel, dirigeant assimilé salarié, dividendes), et report des jours non indemnisés."
+    valeur: null,
+    base: "Convention du 15 novembre 2024 relative à l'assurance chômage · C. trav. art. L. 5422-3 — textes cités par service-public, non consultés",
+    doctrine: null,
+    source: "https://entreprendre.service-public.gouv.fr/vosdroits/F36613",
+    verifieLe: "2026-12-05", statut: "a_verifier",
+    note: "Non chiffré : deux plafonds de la règle ne peuvent pas être représentés par le moteur, et le revenu retenu n'est pas sourcé pour tous les cas. Service-public F36613 (vérifié le 29 septembre 2026) : « Le montant de l'ARE normalement dû […] est réduit de 70 % des revenus de l'activité » ; pour les micro-entrepreneurs, « le revenu pris en compte est le chiffre d'affaires après déduction de l'abattement pour frais professionnels » (71 %, 50 % ou 34 %). Plafonds non modélisés : le cumul « est possible dans la limite de 60 % des droits à l'ARE qu'il vous reste à la date de création ou reprise de l'entreprise », les versements s'arrêtant une fois ce plafond atteint ; le cumul « ne peut toutefois pas dépasser le salaire mensuel moyen brut qui a servi à calculer le montant de votre ARE ». Revenu retenu pour l'indépendant au réel, le dirigeant assimilé salarié, le gérant majoritaire et les dividendes : non trouvé sur une source officielle accessible. France Travail et l'Unédic sont injoignables depuis l'environnement de vérification, economie.gouv.fr refuse l'accès."
   },
   arce: {
     libelle: "ARCE : versement en capital d'une partie des droits à l'ARE",
-    valeur: null, base: null, doctrine: null, source: null,
-    verifieLe: null, statut: "a_verifier",
-    note: "Part des droits restants versée en capital, nombre et calendrier des versements, conditions (ACRE, incompatibilité avec le cumul ARE)."
+    valeur: null,
+    base: "Décret n° 2019-797 du 26 juillet 2019 · convention du 15 novembre 2024 relative à l'assurance chômage (art. 2 § 8) · avenant n° 2 du 10 avril 2026 — textes cités par service-public, non consultés",
+    doctrine: null,
+    source: "https://entreprendre.service-public.gouv.fr/vosdroits/F15252",
+    verifieLe: "2026-12-05", statut: "a_verifier",
+    note: "Non chiffré : la retenue de 3 % ne peut pas être représentée par la forme { part, versements }. Service-public F15252 (vérifié le 13 août 2026) : « Le montant de l'Arce est égal à 60 % du capital restant des droits à l'allocation d'aide au retour à l'emploi (ARE) » ; « Une déduction de la participation de 3 % pour le financement des retraites complémentaires est appliquée sur le montant du capital » ; « Un 1er versement, égal à la moitié de l'aide, est effectué lorsque l'activité débute. Un 2nd versement intervient 6 mois après la date du premier paiement », sous deux conditions : l'activité existe toujours, et la personne n'occupe pas un emploi en CDI à temps plein. Recoupé avec F11677 (« recevoir 60 % de ses allocations chômage sous la forme d'un capital ») et F36613 (« un capital égal à 60 % du reliquat de ses droits »). Conditions : bénéficier de l'ARE et de l'ACRE ; ARCE et cumul mensuel de l'ARE sont exclusifs. Si la part était fixée à 0,60, le capital affiché serait surestimé de la retenue de 3 % ; la fixer à 0,582 (0,60 × 0,97) reposerait sur un calcul qui n'est pas publié tel quel, et sur une lecture de l'assiette de la retenue non confirmée par le texte de la convention."
   },
 
   /* Chiffres cités par les simulateurs, pas encore au registre. Formes attendues
@@ -606,21 +618,30 @@ export const P = {
        }                                                                          */
   pass_annuel: {
     libelle: "Plafond annuel de la sécurité sociale (PASS)",
-    valeur: null, base: null, doctrine: null, source: null,
-    verifieLe: null, statut: "a_verifier",
-    note: "Montant annuel applicable aux rémunérations et revenus de l'année du millésime. Base légale à relever dans le texte lors de la vérification."
+    valeur: 48060, unite: "€",
+    base: "Arrêté annuel portant fixation du plafond de la sécurité sociale pour 2026 (référence non relevée sur les pages consultées) · décret n° 2021-989 du 27 juillet 2021 (modalités de fixation), cité par service-public",
+    doctrine: null,
+    source: "https://www.service-public.gouv.fr/entreprendre/actualites/A15386",
+    verifieLe: "2026-12-05", statut: "confirme",
+    note: "Valeur pour les rémunérations et revenus de 2026. Service-public A15386 (mise à jour le 2 décembre 2026) : « 48 900 € en valeur annuelle (contre 48 060 € en 2026) » ; valeur mensuelle 2026 : 4 005 €. Recoupé avec service-public F11677 (« le plafond annuel de Sécurité sociale, soit 48 060 € ») et F23890 (« 48 060 € qui correspond à un PASS »). Changement de millésime : le PASS 2027 est fixé à 48 900 € par l'arrêté du 18 novembre 2026."
   },
   tns_cotisations: {
     libelle: "Cotisations et contributions sociales des travailleurs indépendants (hors micro)",
-    valeur: null, base: null, doctrine: null, source: null,
-    verifieLe: null, statut: "a_verifier",
-    note: "Artisans, commerçants et professions libérales relevant de la sécurité sociale des indépendants, au régime réel : maladie-maternité, indemnités journalières, retraite de base, retraite complémentaire, invalidité-décès, allocations familiales, CSG-CRDS, contribution à la formation professionnelle. Relever l'assiette (y compris un éventuel abattement et ses bornes), les cotisations minimales et la part déductible de la CSG. Hors professions libérales relevant d'une autre caisse que la SSI, hors ACRE."
+    valeur: null,
+    base: "CSS art. L. 131-6 et suivants · décret n° 2024-688 du 5 juillet 2024 (réforme de l'assiette), cité par service-public ; textes non consultés sur Légifrance (accès refusé)",
+    doctrine: null,
+    source: "https://entreprendre.service-public.gouv.fr/vosdroits/F23890",
+    verifieLe: "2026-12-05", statut: "a_verifier",
+    note: "Non chiffré : le barème publié par les sources officielles accessibles est incomplet, et urssaf.fr, qui publie le barème complet, est injoignable depuis l'environnement de vérification. Relevé sur service-public F23890 (commerçant et artisan) : assiette unique pour les cotisations et la CSG-CRDS, égale au revenu brut social (« chiffre d'affaires - charges de l'entreprise (autres que les cotisations sociales et la CSG déductibles fiscalement) ») diminué d'un « abattement forfaitaire de 26 % » ; maladie-maternité progressive : 0 % sous 0,2 PASS, puis interpolations linéaires jusqu'à 1,50 % (0,4 PASS), 4,00 % (0,6 PASS), 6,50 % (1,1 PASS), 7,70 % (2 PASS) et 8,50 % (3 PASS) ; indemnités journalières 0,50 %, « 0 % ou 0,50 % à partir de 19 224 € », et 0 % « au-delà de 240 300 € » ; retraite de base 17,87 % jusqu'au PASS et 0,72 % au-delà ; retraite complémentaire 8,1 % jusqu'au PASS, 9,1 % de 1 à 4 PASS ; invalidité-décès 1,30 % jusqu'au PASS ; allocations familiales 0 % sous 1,1 PASS, progressives jusqu'à 3,10 % à 1,4 PASS ; CSG 9,2 % et CRDS 0,5 % ; formation professionnelle forfaitaire, 0,25 % du PASS (commerçant) ou 0,29 % (artisan). Bornes de l'abattement, selon la brochure IR 2026 d'impots.gouv (p. 185) : minimum 829 €, maximum 61 230 € — montants en euros, pour les revenus 2025, sans expression en part du PASS sur une source officielle consultée. Divergence interne à la page : pour la tranche de 2 à 3 PASS, le tableau annonce « de 7,70 % à 8,50 % », mais la formule publiée sur la même ligne ([1,2 × (revenus − 2 PASS) / PASS] + 7,7) donne 8,90 % à 3 PASS. Manquent : le taux maladie-maternité au-delà de 3 PASS ; le sens exact de la ligne indemnités journalières sous 0,4 PASS (seuil à 0 % ou assiette minimale) ; l'application du taux de 0,72 % (au-delà du PASS seulement, ou sur tout le revenu) ; les cotisations minimales (plancherPass) ; la part de CSG déductible du revenu imposable après la réforme. Les tableaux de F23890 sont intitulés « applicables aux revenus 2025, déclarés en 2026 », mais leurs seuils sont calculés avec le PASS 2026 (48 060 €) : l'année d'application est à confirmer à la source URSSAF."
   },
   assimile_salarie_cotisations: {
     libelle: "Cotisations sociales d'un dirigeant assimilé salarié (président de SAS ou de SASU)",
-    valeur: null, base: null, doctrine: null, source: null,
-    verifieLe: null, statut: "a_verifier",
-    note: "Cotisations patronales et salariales du régime général et de la retraite complémentaire, sans assurance chômage ni AGS. Relever les hypothèses retenues (effectif de l'entreprise, taux accidents du travail, versement mobilité, statut cadre) et l'assiette de la CSG-CRDS avec sa part déductible. Hors réductions générales de cotisations."
+    valeur: null,
+    base: "CSS art. D. 242-4 et art. L. 136-1 à L. 136-8, cités par service-public ; textes non consultés sur Légifrance (accès refusé)",
+    doctrine: null,
+    source: "https://www.service-public.gouv.fr/particuliers/vosdroits/F2302",
+    verifieLe: "2026-12-05", statut: "a_verifier",
+    note: "Non chiffré : les cotisations patronales n'ont pu être relevées sur aucune source officielle accessible (urssaf.fr injoignable, economie.gouv.fr en accès refusé), ni le taux d'accidents du travail à retenir. Part salariale relevée sur service-public F2302 (vérifié le 1er janvier 2026) : vieillesse déplafonnée 0,40 % ; vieillesse plafonnée 6,90 % jusqu'à 4 005 € par mois ; CSG 9,2 %, « dont 2,4 % non déductibles du revenu imposable », et CRDS 0,5 % non déductible, sur « 98,25 % du salaire brut, dans la limite de 192 240 € » (4 PASS), 100 % au-delà ; Apec 0,024 % jusqu'à 16 020 € par mois ; Agirc-Arrco 3,15 % (tranche 1) et 8,64 % (tranche 2, de 4 005 € à 32 040 € par mois) ; CEG 0,86 % (T1) et 1,08 % (T2) ; CET 0,14 % sur T1 et T2, due seulement quand la rémunération dépasse le plafond. Cette dernière règle, qui fait naître la cotisation sur toute l'assiette dès le premier euro au-delà du PASS, n'est pas représentable fidèlement par les modes « tranches » et « progressif ». Réduction générale : sans objet ici par hypothèse ; service-public A18448 indique qu'au 1er janvier 2026 la réduction des taux maladie et allocations familiales est supprimée et intégrée à la réduction générale dégressive."
   },
 
   apport_cession: {
