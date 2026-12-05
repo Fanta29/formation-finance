@@ -1,7 +1,8 @@
 /* outils.js — quatre simulateurs. Chaque résultat est décomposé étape par étape
    et porte le cartouche des paramètres utilisés. */
 import { chrome, $, eur, eur2, pct, sourceTag, alerte, millesime } from "./ui.js";
-import { impotRevenu, dividendes, plusValueImmo, societeDividendes, microEntreprise } from "./calculs.js";
+import { impotRevenu, dividendes, plusValueImmo, societeDividendes, microEntreprise,
+  comparerNets, parts, tmi } from "./calculs.js";
 import { P, exiger, estUtilisable, MILLESIME } from "./params.js";
 
 /* Chiffres cités dans les libellés : tous lus dans le registre. Un paramètre
@@ -149,6 +150,11 @@ $("#app").innerHTML = `
         </select>
       </div>
       <div>
+        <label for="st-capital">Capital, primes et comptes courants d'associé
+          <span class="hint">Apports prévus ; sert au calcul des dividendes du gérant d'EURL</span></label>
+        <input type="number" id="st-capital" value="1000" min="0" step="500">
+      </div>
+      <div>
         <label for="st-clients">Vos clients</label>
         <select id="st-clients">
           <option value="part">Surtout des particuliers</option>
@@ -173,9 +179,20 @@ $("#app").innerHTML = `
     <p class="form-sep">Votre situation</p>
     <div class="form-grid">
       <div>
-        <label for="st-tmi">Taux marginal de votre foyer, hors projet
-          <span class="hint">La dernière tranche atteinte par vos autres revenus</span></label>
-        <select id="st-tmi"></select>
+        <label for="st-autres">Autres revenus nets imposables du foyer
+          <span class="hint">Par an, hors projet ; 0 si aucun</span></label>
+        <input type="number" id="st-autres" value="0" min="0" step="1000">
+      </div>
+      <div>
+        <label for="st-couple">Situation du foyer</label>
+        <select id="st-couple">
+          <option value="0">Célibataire, divorcé ou veuf</option>
+          <option value="1">Marié ou pacsé (imposition commune)</option>
+        </select>
+      </div>
+      <div>
+        <label for="st-enfants">Enfants à charge</label>
+        <input type="number" id="st-enfants" value="0" min="0" max="10" step="1">
       </div>
     </div>
     <div class="checks">
@@ -183,19 +200,35 @@ $("#app").innerHTML = `
         <span>Le projet complète un emploi salarié que je conserve</span></label>
       <label class="check"><input type="checkbox" id="st-are">
         <span>Je perçois l'allocation chômage (ARE)</span></label>
+      <label class="check"><input type="checkbox" id="st-acre">
+        <span>Je compte demander l'ACRE (exonération de début d'activité)</span></label>
       <label class="check"><input type="checkbox" id="st-protection">
         <span>Une protection sociale étendue (retraite, prévoyance) est une priorité</span></label>
       <label class="check"><input type="checkbox" id="st-salarie">
         <span>Je préférerais rester salarié plutôt que créer une entreprise</span></label>
     </div>
+    <div class="form-grid" id="st-are-detail" style="display:none">
+      <div>
+        <label for="st-are-mois">Allocation mensuelle actuelle
+          <span class="hint">Montant de l'ARE perçu par mois</span></label>
+        <input type="number" id="st-are-mois" value="1500" min="0" step="50">
+      </div>
+      <div>
+        <label for="st-are-salaire">Ancien salaire mensuel brut
+          <span class="hint">Celui qui a servi au calcul de l'ARE ; 0 si inconnu</span></label>
+        <input type="number" id="st-are-salaire" value="0" min="0" step="100">
+      </div>
+      <div>
+        <label for="st-are-reste">Droits restants
+          <span class="hint">En mois, à la date de création</span></label>
+        <input type="number" id="st-are-reste" value="18" min="0" max="48" step="1">
+      </div>
+    </div>
     <button class="btn" id="st-go" style="margin-top:16px">Comparer les formes</button>
     <div id="st-out"></div>
   </section>`;
 
-/* Les tranches du barème alimentent la liste des taux marginaux : aucun taux
-   n'est écrit dans la page. */
-$("#st-tmi").innerHTML = exiger("ir_bareme").map((t, i) =>
-  `<option value="${i}"${i === 1 ? " selected" : ""}>${pct(t.taux)}</option>`).join("");
+
 
 const lignes = arr => `<ul class="steps">${arr.map(([l, v, cls]) =>
   `<li class="${cls || ""}"><span class="lbl">${l}</span><span class="val">${v}</span></li>`).join("")}</ul>`;
@@ -378,12 +411,20 @@ function carteForme(f) {
   </article>`;
 }
 
+$("#st-are").onchange = () => { $("#st-are-detail").style.display = $("#st-are").checked ? "" : "none"; };
+
 $("#st-go").onclick = () => {
   const val = s => Math.max(0, Number($(s).value) || 0);
   const activite = $("#st-act").value;
   const ca = val("#st-ca"), charges = val("#st-charges"), net = val("#st-net");
   const benefice = ca - charges;
-  const tauxTmi = exiger("ir_bareme")[Number($("#st-tmi").value)].taux;
+  /* Le foyer : ses autres revenus fixent le taux marginal hors projet, et
+     servent à calculer l'impôt supplémentaire que provoque le projet. */
+  const foyer = { autres: val("#st-autres"), couple: $("#st-couple").value === "1",
+    enfants: Math.min(10, Math.floor(val("#st-enfants"))) };
+  /* Taux marginal atteint une fois le bénéfice du projet ajouté aux autres
+     revenus : c'est lui qui se compare au taux réduit de l'IS. */
+  const tauxTmi = tmi((foyer.autres + Math.max(0, ca - charges)) / parts(foyer).total);
   const reduit = exiger("is_taux_reduit"), normal = exiger("is_taux_normal");
 
   /* Le chiffrage micro et le scénario « société à l'IS » ne valent que pour
@@ -436,6 +477,79 @@ $("#st-go").onclick = () => {
     ["Seuil de la franchise en base de TVA", m.seuilTva === null ? NC
       : `${eur(m.seuilTva)} · ${m.depasseTva ? "dépassé" : "respecté"}`]
   ];
+
+  /* --- net en poche, forme par forme --- */
+  let garde = "";
+  if (entreprise) {
+    const avecAre = $("#st-are").checked;
+    const nets = comparerNets({ categorie: activite === "reglementee" ? "bnc" : activite,
+      reglementee: caisse, associes, ca, charges, foyer, capitalBase: val("#st-capital"),
+      acre: $("#st-acre").checked,
+      chomage: avecAre ? { areMensuelle: val("#st-are-mois"), moisRestants: val("#st-are-reste"),
+        salaireAnterieur: val("#st-are-salaire") } : null });
+    const chiffres = nets.filter(n => n.net !== null).map(n => n.net);
+    const ecart = chiffres.length > 1 ? Math.max(...chiffres) - Math.min(...chiffres) : null;
+    const nom = n => n.sousTitre ? `${n.nom} (${n.sousTitre})` : n.nom;
+    const details = nets.filter(n => n.net !== null).map(n => `<h4>${nom(n)}</h4>${lignes([
+      ["Bénéfice avant rémunération", eur(benefice)],
+      ...n.detail.map(([l, v]) => [l, "− " + eur2(v)]),
+      ["Net en poche", eur2(n.net), "total"],
+      ...n.variantes.map(([l, v]) => [l, v === null ? NC : (l.startsWith("Cotisations") ? "+ " : "") + eur2(v)])
+    ])}${n.repartition ? `<p class="muted">Autres répartitions : ${n.repartition.points.map(p =>
+      `${Math.round(p.r * 100)} % → ${eur(p.net)}`).join(" · ")}</p>` : ""}`).join("");
+    let blocChomage = "";
+    if (avecAre) {
+      const avec = nets.filter(n => n.net !== null);
+      const arce = avec.map(n => n.chomage?.arce).find(v => v != null) ?? null;
+      const lignesAre = avec.map(n => [`${nom(n)} — ARE maintenue`,
+        !n.chomage || n.chomage.manque ? NC
+          : `${eur(n.chomage.arePremiereAnnee)} (${eur(n.chomage.areMois)} par mois)`]);
+      const plafonds = avec.find(n => n.chomage && !n.chomage.manque)?.chomage;
+      blocChomage = `<div class="result">
+          <div class="head"><span class="k">Allocation chômage la première année</span>
+            <span class="v">ARE ou ARCE</span></div>
+          ${lignes(lignesAre.concat([["ARCE, quelle que soit la forme (capital, en deux versements)",
+            arce === null ? NC : eur(arce)]]))}
+        </div>
+        ${alerte(`<b>Lecture.</b> L'ARE maintenue est réduite selon le revenu d'activité que France
+          Travail retient pour chaque forme${plafonds && plafonds.plafondDroits !== null
+            ? ` ; le total versé pendant le cumul est plafonné (ici ${eur(plafonds.plafondDroits)}), plafond qui ne
+              vise que les droits ouverts après une fin de contrat récente (voir le registre)` : ""}${plafonds
+            ? (plafonds.plafondSalaireApplique ? " ; l'ARE et le revenu du mois ne dépassent pas votre ancien salaire"
+              : " ; le plafond lié à votre ancien salaire n'est pas appliqué faute de montant saisi") : ""}.
+          France Travail convertit ensuite le montant en jours indemnisés, d'où de légers écarts.
+          L'ARCE verse une partie des droits restants en capital et met fin au versement mensuel ; elle
+          suppose d'avoir obtenu l'ACRE. « À vérifier » signale une règle qui n'est pas encore au
+          registre vérifié du site. Le choix se fait avec France Travail.`)}`;
+    }
+    garde = `<h3>Ce que vous gardez</h3>
+      <p class="muted">Net en poche estimé sur un an, si tout le bénéfice prévu (${eur(benefice)}) est
+        prélevé, une fois payés les cotisations sociales et le supplément d'impôt de votre foyer.${associes
+        ? " À plusieurs, le chiffrage est établi comme si un seul associé dirigeant percevait l'ensemble ; il donne un ordre de grandeur, pas la part de chacun."
+        : ""}</p>
+      <div class="result">
+        <div class="head"><span class="k">Net en poche par an, selon la forme</span>
+          <span class="v">${ecart === null ? "chiffrage partiel" : "écart de " + eur(ecart)}</span></div>
+        ${lignes(nets.map(n => [nom(n), n.net === null ? n.raison : eur(n.net)]))}
+      </div>
+      ${details ? `<details class="nets"><summary>Détail des calculs</summary>${details}</details>` : ""}
+      ${alerte(`<b>Ce que le net ne dit pas.</b> Les cotisations d'un indépendant ou d'un salarié
+        ouvrent des droits (retraite, indemnités journalières) ; des dividendes n'en ouvrent aucun.
+        Un net plus élevé peut donc cacher une protection plus faible. Le salaire du président de SASU
+        n'ouvre pas droit à l'assurance chômage. La « meilleure répartition » est celle qui maximise le
+        net de l'année, sans tenir compte des droits sociaux ni de l'intérêt de laisser des bénéfices
+        en réserve ; elle n'est pas une recommandation. L'ACRE n'est appliquée qu'aux formes « tout en
+        rémunération » et à la micro-entreprise ; pour un indépendant, le revenu comparé au plafond de
+        la sécurité sociale est pris égal au résultat fiscal, le texte ne précisant pas s'il s'entend
+        avant ou après l'abattement d'assiette des indépendants. Le salaire du président est calculé
+        pour une société de moins de onze salariés, hors Alsace-Moselle, avec le taux d'accidents du
+        travail d'une activité de bureau et la prévoyance des cadres au minimum conventionnel ; il ne
+        compte ni mutuelle, ni versement mobilité, ni la CSG-CRDS éventuellement due sur la cotisation
+        patronale de prévoyance${caisse
+          ? ". En société d'exercice libéral, une partie des dividendes peut supporter des cotisations"
+          : ""}.`)}
+      ${blocChomage}`;
+  }
 
   let societe = "";
   if (entreprise && benefice > 0) {
@@ -507,6 +621,7 @@ $("#st-go").onclick = () => {
     ${constats.join("")}
     <div class="statuts">${liste.map(carteForme).join("")}</div>
 
+    ${garde}
     ${entreprise ? `<h3>Ce qui se chiffre</h3>
     <div class="result">
       <div class="head"><span class="k">Régime micro</span><span class="v">${caisse ? (m.baseImposable === null ? "non chiffré" : eur(m.baseImposable) + " imposables")
@@ -527,20 +642,25 @@ $("#st-go").onclick = () => {
     ${societe}` : ""}
     ${sourceTag("is_taux_reduit", "is_taux_normal", "pfu_global", "ir_bareme",
       "micro_seuils_ca", "micro_abattements", "micro_taux_cotisations",
-      "micro_versement_liberatoire", "tva_franchise_seuils")}
+      "micro_versement_liberatoire", "tva_franchise_seuils", "pass_annuel", "tns_cotisations",
+      "assimile_salarie_cotisations", "ir_parts", "ir_decote", "ir_abattement_frais_pro",
+      "eurl_is_gerant", "acre", "are_cumul", "arce")}
     ${millesime()}
 
-    ${alerte(`<b>Ce que ce simulateur ne fait pas.</b> Hors régime micro, il ne calcule ni les
-      cotisations sociales d'un indépendant, ni celles d'un dirigeant assimilé salarié, ni l'impôt
-      sur le revenu d'un bénéfice imposé à votre nom : ces calculs reposent sur des barèmes sociaux
-      qui ne figurent pas encore au registre vérifié du site. Pour le régime micro, il ne traite ni
+    ${alerte(`<b>Ce que ce simulateur ne fait pas.</b> Les cotisations d'un indépendant au réel et
+      d'un dirigeant assimilé salarié ne sont chiffrées que si leurs barèmes figurent au registre
+      vérifié du site, selon les hypothèses qui y sont décrites (effectif, taux d'accident du
+      travail, statut cadre…). L'impôt supplémentaire est calculé avec le barème, le quotient
+      familial et la décote, mais sans réductions ni crédits d'impôt, et en appliquant la déduction
+      pour frais professionnels au seul salaire du projet. Pour le régime micro, il ne traite ni
       l'activité mixte (vente et services), qui obéit à des plafonds combinés, ni le plafond réduit
       au prorata la première année, ni l'abattement minimal, ni les activités exclues du régime
       (vérifiez la vôtre). Il applique les seuils généraux de franchise de TVA, et non les seuils
       particuliers de certaines professions (avocats, artistes-auteurs). Il ignore la cotisation
       foncière des entreprises, la réserve légale, le statut du conjoint, la SARL de famille, les
-      aides à la création (dont l'exonération partielle de début d'activité, ACRE), les régimes
-      sectoriels (agriculture, meublés de tourisme…) et les règles propres à chaque profession. Le classement résulte d'une grille de critères,
+      aides à la création autres que l'ACRE et l'ARCE, les conditions d'éligibilité à l'ACRE, la
+      fiscalité des dividendes au barème (seul le PFU est appliqué), les régimes sectoriels
+      (agriculture, meublés de tourisme…) et les règles propres à chaque profession. Le classement résulte d'une grille de critères,
       détaillée forme par forme ci-dessus : il ordonne les questions à poser, il ne vaut pas
       recommandation.`)}
     ${alerte(`<b>Un choix réversible, à un coût.</b> On peut passer du régime micro au réel, apporter
