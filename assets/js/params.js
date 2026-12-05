@@ -623,7 +623,10 @@ export const P = {
                                          // assiette / PASS, appliqué à toute l'assiette
            seuilPass, taux, plafondPass, // seuil : taux appliqué à toute l'assiette (limitée
                                          // à plafondPass) dès qu'elle dépasse seuilPass
+           plafondPass: nombre | absent, // progressif ou seuil : assiette limitée à n PASS
            plancherPass: nombre | absent,// assiette minimale de la ligne, en PASS
+           plancher: nombre | absent,    // assiette minimale de la ligne, en € (si publiée en €)
+           minimum: nombre | absent,     // cotisation minimale de la ligne, en €
            deductibleIR: true | false    // déductible du revenu imposable
          }],
          hypotheses: "…"                 // effectif, taux AT, statut cadre, etc.

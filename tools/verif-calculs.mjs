@@ -180,6 +180,12 @@ att("ARCE, retenue", chomage({ areMensuelle: 1500, moisRestants: 18 }, 0, areF, 
 const lS = { mode: "seuil", seuilPass: 1, taux: 0.0014, plafondPass: 8 };
 att("Mode seuil, sous le seuil", montantLigne(lS, 40000, PASSF), 0, 0.001);
 att("Mode seuil, au-delà", montantLigne(lS, 50000, PASSF), 70, 0.001);
+// progressif plafonné à 3 PASS : assiette 200 000 → base 120 000 (3 PASS), taux au point 3 PASS = 8,5 %
+const lP = { mode: "progressif", points: [{ pass: 0, taux: 0 }, { pass: 3, taux: 0.085 }], plafondPass: 3 };
+att("Progressif plafonné", montantLigne(lP, 200000, PASSF), 10200, 0.01);
+// minimum en € : 1 % de 10 000 = 100 < minimum 300 → 300 ; plancher d'assiette 50 000 € → 500
+att("Cotisation minimale en €", montantLigne({ tranches: [{ jusquaPass: null, taux: 0.01 }], minimum: 300 }, 10000, PASSF), 300, 0.001);
+att("Assiette minimale en €", montantLigne({ tranches: [{ jusquaPass: null, taux: 0.01 }], plancher: 50000 }, 10000, PASSF), 500, 0.001);
 
 console.log("\n--- ARCE et cumul ARE : paramètres du REGISTRE, exemples publiés ---");
 const areR = exiger("are_cumul"), arceR = exiger("arce");

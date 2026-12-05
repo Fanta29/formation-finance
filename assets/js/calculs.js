@@ -252,8 +252,14 @@ export function tauxProgressif(points, xPass) {
 
 /** Montant d'une ligne sur une assiette donnée. */
 export function montantLigne(l, assiette, pass) {
-  const a = Math.max(assiette, (l.plancherPass ?? 0) * pass);
-  if (l.mode === "progressif") return a * tauxProgressif(l.points, a / pass);
+  const a = Math.max(assiette, (l.plancherPass ?? 0) * pass, l.plancher ?? 0);
+  return Math.max(montantBrut(l, a, pass), l.minimum ?? 0);
+}
+function montantBrut(l, a, pass) {
+  if (l.mode === "progressif") {                     // taux interpolé, sur l'assiette limitée au plafond éventuel
+    const b = Math.min(a, (l.plafondPass ?? Infinity) * pass);
+    return b * tauxProgressif(l.points, b / pass);
+  }
   if (l.mode === "seuil") {                          // taux sur toute l'assiette, dès qu'elle dépasse le seuil
     if (a <= l.seuilPass * pass) return 0;
     return Math.min(a, (l.plafondPass ?? Infinity) * pass) * l.taux;
