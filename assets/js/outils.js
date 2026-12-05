@@ -513,9 +513,11 @@ $("#st-go").onclick = () => {
         </div>
         ${alerte(`<b>Lecture.</b> L'ARE maintenue est réduite selon le revenu d'activité que France
           Travail retient pour chaque forme${plafonds && plafonds.plafondDroits !== null
-            ? ` ; le total versé pendant le cumul est plafonné (ici ${eur(plafonds.plafondDroits)})` : ""}${plafonds
+            ? ` ; le total versé pendant le cumul est plafonné (ici ${eur(plafonds.plafondDroits)}), plafond qui ne
+              vise que les droits ouverts après une fin de contrat récente (voir le registre)` : ""}${plafonds
             ? (plafonds.plafondSalaireApplique ? " ; l'ARE et le revenu du mois ne dépassent pas votre ancien salaire"
               : " ; le plafond lié à votre ancien salaire n'est pas appliqué faute de montant saisi") : ""}.
+          France Travail convertit ensuite le montant en jours indemnisés, d'où de légers écarts.
           L'ARCE verse une partie des droits restants en capital et met fin au versement mensuel ; elle
           suppose d'avoir obtenu l'ACRE. « À vérifier » signale une règle qui n'est pas encore au
           registre vérifié du site. Le choix se fait avec France Travail.`)}`;
