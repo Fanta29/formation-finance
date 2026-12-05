@@ -248,5 +248,32 @@ att("ACRE micro vente (URSSAF)", acreMicro(1000, mtR.vente, 0.71, acreR.micro, p
 att("ACRE micro services BIC (URSSAF)", acreMicro(1000, mtR.services, 0.5, acreR.micro, passR).tauxReduit * 100, 15.9, 1e-6);
 att("ACRE micro BNC (URSSAF)", acreMicro(1000, mtR.bnc, 0.34, acreR.micro, passR).tauxReduit * 100, 19.2, 1e-6);
 
+console.log("\n--- Président de SAS : paramètres du REGISTRE ---");
+// Aucun cas chiffré publié par une source officielle n'a été trouvé (le simulateur de l'URSSAF est une
+// application non lue). Les contrôles ci-dessous appliquent des règles publiées à un salaire choisi.
+const salR = exiger("assimile_salarie_cotisations");
+const sal = brut => cotisationsSalaire(brut, salR, passR);
+const ligneS = (brut, lib) => sal(brut).lignes.find(l => l.libelle === lib);
+// Source : CSS art. D. 242-4, version en vigueur depuis le 1er janvier 2026 (Légifrance, LEGIARTI000053302465) :
+// vieillesse 8,55 % (employeur) et 6,9 % (salarié) « dans la limite du plafond », 2,11 % et 0,40 % sur la totalité.
+// https://www.legifrance.gouv.fr/codes/id/LEGISCTA000006194382
+att("Vieillesse plafonnée employeur, brut de 2 PASS (D. 242-4)", ligneS(2 * passR, "Vieillesse plafonnée (employeur)").montant, 0.0855 * passR, 0.01);
+att("Vieillesse plafonnée salarié, brut de 2 PASS (D. 242-4)", ligneS(2 * passR, "Vieillesse plafonnée (salarié)").montant, 0.069 * passR, 0.01);
+att("Vieillesse déplafonnée, brut de 2 PASS (D. 242-4)", ligneS(2 * passR, "Vieillesse déplafonnée (employeur)").montant + ligneS(2 * passR, "Vieillesse déplafonnée (salarié)").montant, 0.0251 * 2 * passR, 0.01);
+// Source : URSSAF, « Taux de cotisations - Secteur privé » (CSG « sur 98,25 % du salaire brut dans la limite
+// de 192 240 € en 2026 ») et service-public F2302 (« 98,25 % du salaire brut, dans la limite de 192 240 € 100 %
+// au-delà de ce montant ») : assiette de la CSG pour un brut de 250 000 € = 192 240 × 98,25 % + 57 760.
+// https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/taux-cotisations-secteur-prive.html
+att("Assiette CSG au-delà de 4 PASS (URSSAF, F2302)", ligneS(250000, "CSG déductible (salarié)").assiette, 192240 * 0.9825 + 57760, 0.01);
+// Recalcul à la main ligne par ligne (note du registre, cinquième passe), PASS 2026 de 48 060 €.
+att("Président, brut 30 000 € : part patronale (recalcul manuel)", sal(30000).employeur, 11622.60, 0.01);
+att("Président, brut 30 000 € : part salariale (recalcul manuel)", sal(30000).salarie, 6259.275, 0.01);
+att("Président, brut 80 000 € : part patronale (recalcul manuel)", sal(80000).employeur, 30653.754, 0.01);
+att("Président, brut 80 000 € : part salariale (recalcul manuel)", sal(80000).salarie, 16423.314, 0.01);
+// ACRE, art. D. 131-6-1 : quart des cotisations maladie, vieillesse et veuvage, allocations familiales.
+const nmR = acreR.nonMicro, sA = sal(0.75 * passR).lignes;
+att("ACRE président, brut 30 000 € (recalcul manuel)", acreNonMicro(30000, sal(30000).lignes, sA, nmR.lignesSalarie, nmR, passR), 2715.75, 0.01);
+att("ACRE président, brut 40 000 € (recalcul manuel)", acreNonMicro(40000, sal(40000).lignes, sA, nmR.lignesSalarie, nmR, passR), 2188.8945, 0.01);
+
 console.log(ko === 0 ? "\nTOUS LES CONTRÔLES PASSENT\n" : `\n${ko} CONTRÔLE(S) EN ÉCHEC\n`);
 process.exit(ko === 0 ? 0 : 1);
