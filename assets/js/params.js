@@ -55,11 +55,11 @@ export const P = {
     valeur: 1807,
     unite: "€",
     base: "CGI art. 197, I-2",
-    doctrine: "BOI-IR-LIQ-20-20-20 (actualité BOFiP du 7 avril 2026)",
-    source: "https://www.legifiscal.fr/actualites-fiscales/4474-ir-bareme-2026-quotient-familial-decote.html",
-    verifieLe: "2026-08-05",
+    doctrine: "BOI-IR-LIQ-20-20-20 § 70 (version du 07/04/2026)",
+    source: "https://bofip.impots.gouv.fr/bofip/2494-PGP.html/identifiant=BOI-IR-LIQ-20-20-20-20260407",
+    verifieLe: "2026-12-05",
     statut: "confirme",
-    note: "Revenus 2025 (1 791 € pour les revenus 2024). Soit 3 614 € par part entière."
+    note: "Revenus 2025 (1 791 € pour les revenus 2024). Soit 3 614 € par part entière. BOFiP : « Son montant est fixé à 1 807 € par demi-part supplémentaire à compter de l'imposition des revenus de l'année 2025. » Recoupé avec la brochure pratique IR 2026 d'impots.gouv.fr (« Calcul de l'impôt », plafonnement des effets du quotient familial)."
   },
 
   ir_plafond_qf_parent_isole: {
@@ -67,11 +67,11 @@ export const P = {
     valeur: 4262,
     unite: "€",
     base: "CGI art. 197, I-2",
-    doctrine: "BOI-IR-LIQ-20-20-20 (actualité BOFiP du 7 avril 2026)",
-    source: "https://www.legifiscal.fr/actualites-fiscales/4474-ir-bareme-2026-quotient-familial-decote.html",
-    verifieLe: "2026-08-05",
+    doctrine: "BOI-IR-LIQ-20-20-20 (version du 07/04/2026)",
+    source: "https://bofip.impots.gouv.fr/bofip/2494-PGP.html/identifiant=BOI-IR-LIQ-20-20-20-20260407",
+    verifieLe: "2026-12-05",
     statut: "confirme",
-    note: "Revenus 2025 (4 224 € pour 2024). Non intégré au simulateur IR (cas « parent isolé » non traité)."
+    note: "Revenus 2025 (4 224 € pour 2024). BOFiP : « Son montant est fixé à 4 262 € à compter de l'imposition des revenus de l'année 2025. » Recoupé avec la brochure pratique IR 2026 d'impots.gouv.fr. Non intégré au simulateur IR (cas « parent isolé » non traité)."
   },
 
   ir_plafond_qf_veuf_seul: {
@@ -79,11 +79,11 @@ export const P = {
     valeur: 1079,
     unite: "€",
     base: "CGI art. 197, I-2",
-    doctrine: "BOI-IR-LIQ-20-20-20 (actualité BOFiP du 7 avril 2026)",
-    source: "https://www.legifiscal.fr/actualites-fiscales/4474-ir-bareme-2026-quotient-familial-decote.html",
-    verifieLe: "2026-08-05",
+    doctrine: "BOI-IR-LIQ-20-20-20 (version du 07/04/2026)",
+    source: "https://bofip.impots.gouv.fr/bofip/2494-PGP.html/identifiant=BOI-IR-LIQ-20-20-20-20260407",
+    verifieLe: "2026-12-05",
     statut: "confirme",
-    note: "Revenus 2025 (1 069 € pour 2024). Non intégré au simulateur IR."
+    note: "Revenus 2025 (1 069 € pour 2024). BOFiP : « fixé à 1 079 € au titre de l'imposition des revenus de l'année 2025 (CGI, art. 197, I-2-al. 3) ». Recoupé avec la brochure pratique IR 2026 d'impots.gouv.fr. Non intégré au simulateur IR."
   },
 
   ir_parts: {
@@ -108,11 +108,11 @@ export const P = {
       taux: 0.4525
     },
     base: "CGI art. 197, I-4",
-    doctrine: "Actualité BOFiP du 7 avril 2026",
-    source: "https://www.legifiscal.fr/actualites-fiscales/4474-ir-bareme-2026-quotient-familial-decote.html",
-    verifieLe: "2026-08-05",
+    doctrine: "BOI-IR-LIQ-20-20-30 (version du 07/04/2026)",
+    source: "https://bofip.impots.gouv.fr/bofip/2495-PGP.html/identifiant=BOI-IR-LIQ-20-20-30-20260407",
+    verifieLe: "2026-12-05",
     statut: "confirme",
-    note: "Décote = forfait − (45,25 % × impôt brut), applicable si l'impôt brut est inférieur au seuil. Attention : le seuil de déclenchement (1 982 / 3 277 €) n'est PAS le forfait de la formule (897 / 1 483 €)."
+    note: "Décote = forfait − (45,25 % × impôt brut), applicable si l'impôt brut est inférieur au seuil. Attention : le seuil de déclenchement (1 982 / 3 277 €) n'est PAS le forfait de la formule (897 / 1 483 €). BOFiP : « Pour l'imposition des revenus de 2025, cette décote est accordée aux contribuables dont la cotisation d'impôt brut est inférieure à 1 982 € pour les contribuables célibataires, divorcés ou veufs et à 3 277 € pour les contribuables soumis à imposition commune (soit respectivement 1/45,25 % de 897 € et 1/45,25 % de 1 483 €). » Recoupé avec la brochure pratique IR 2026 d'impots.gouv.fr."
   },
 
   /* ------------------------------------------- Prélèvements sociaux / PFU --- */
@@ -121,11 +121,11 @@ export const P = {
     valeur: 0.186,
     detail: { csg: 0.106, crds: 0.005, solidarite: 0.075 },
     base: "CSS art. L. 136-8, I-2° (CSG 10,6 %, portée par l'art. 12 de la LOI n° 2025-1403 du 30 décembre 2025) · ordonnance n° 96-50 du 24 janvier 1996, art. 19 (CRDS) · CGI art. 235 ter, III (prélèvement de solidarité)",
-    doctrine: null,
-    source: "https://www.banquetransatlantique.com/fr/actualites/loi-de-financement-de-la-securite-sociale-pour-2026-hausse-de-la-CSG.html",
-    verifieLe: "2026-08-05",
+    doctrine: "Pas de commentaire BOFiP dédié (série BOI-RPPM-PSOC toujours « rédaction en cours ») · BOI-RSA-ES-20-20-20 (version du 21/05/2026) mentionne la hausse sans la chiffrer · BOI-RPPM-RCM-40-50-30 (version du 26/10/2026) applique 18,6 % dans ses exemples",
+    source: "https://www.service-public.gouv.fr/particuliers/vosdroits/F2329",
+    verifieLe: "2026-12-05",
     statut: "confirme",
-    note: "En vigueur depuis le 1er janvier 2026 (17,2 % de 2018 à 2025). ATTENTION : au 30 mai 2026, la doctrine BOFiP n'avait pas encore intégré ce taux — c'est le texte légal qui s'applique. À reconfirmer lors de la mise à jour du BOFiP."
+    note: "Service-public F2329 (vérifié le 30 juin 2026), cas général : CSG 10,6 %, CRDS 0,5 %, prélèvement de solidarité 7,5 %, total 18,6 %. Revenus de placements : 18,6 % pour les revenus de 2026, 17,2 % pour ceux de 2025 ; revenus du patrimoine (cas général) : 18,6 %. Taux de 17,2 % de 2018 à 2025. État du BOFiP au 5 décembre 2026 : aucun commentaire n'expose encore ce taux de façon générale. BOI-RSA-ES-20-20-20 (21/05/2026) indique seulement que « l'article 12 de la loi n° 2025-1403 du 30 décembre 2025 de financement de la sécurité sociale pour 2026 relève le taux de la CSG sur les revenus du patrimoine » ; BOI-RPPM-RCM-40-50-30 (26/10/2026) applique 18,6 % aux gains de PEA (CSS, art. L. 136-6 et L. 136-7) dans ses exemples ; BOI-IR-BASE-20-20 renvoie toujours au « BOI-RPPM-PSOC (rédaction en cours) ». Texte de l'article 12 non lu sur Légifrance (accès refusé depuis l'environnement de vérification)."
   },
 
   ps_taux_maintenu: {
@@ -141,10 +141,10 @@ export const P = {
     ],
     base: "CSS art. L. 136-8, IV (rétabli par l'art. 12 de la LOI n° 2025-1403) · CSS art. L. 136-6 non modifié pour le foncier nu et les plus-values immobilières",
     doctrine: null,
-    source: "https://www.hagnere-patrimoine.fr/guides-patrimoine/comment-payer-moins-impots/lfss-2026-article-12-prelevements-sociaux",
-    verifieLe: "2026-08-05",
+    source: "https://www.service-public.gouv.fr/particuliers/vosdroits/F2329",
+    verifieLe: "2026-12-05",
     statut: "divergence",
-    note: "Les quatre premières catégories relèvent du IV de L. 136-8 ; le foncier nu et les plus-values immobilières restent à 17,2 % parce que L. 136-6 n'a pas été modifié sur ces points. DIVERGENCE : certaines sources secondaires classent à tort le foncier nu et les plus-values immobilières à 18,6 %. Doctrine BOFiP non encore publiée — à revérifier."
+    note: "Les quatre premières catégories relèvent du IV de L. 136-8 ; le foncier nu et les plus-values immobilières restent à 17,2 % parce que L. 136-6 n'a pas été modifié sur ces points. Service-public F2329 (vérifié le 30 juin 2026) donne 17,2 % (CSG 9,2 % + CRDS 0,5 % + solidarité 7,5 %) pour les revenus fonciers, les plus-values immobilières, l'assurance vie, le PEL, le CEL et le PEP ; service-public F10864 donne aussi 17,2 % sur les plus-values immobilières. NON VÉRIFIÉ sur une source officielle : la plus-value professionnelle à long terme, que F2329 ne mentionne pas. DIVERGENCE : certaines sources secondaires classent à tort le foncier nu et les plus-values immobilières à 18,6 %. Pas de commentaire BOFiP dédié (série BOI-RPPM-PSOC « rédaction en cours »)."
   },
 
   pfu_part_ir: {
@@ -152,10 +152,10 @@ export const P = {
     valeur: 0.128,
     base: "CGI art. 200 A, 1-A",
     doctrine: null,
-    source: "https://www.victorisavocat.com/blog/flat-tax-le-guide-complet-pour-les-dirigeants-et-investisseurs-en-2026",
-    verifieLe: "2026-08-05",
+    source: "https://www.service-public.gouv.fr/particuliers/vosdroits/F2613",
+    verifieLe: "2026-12-05",
     statut: "confirme",
-    note: "Inchangée depuis 2018."
+    note: "Inchangée depuis 2018. Service-public F2613 (vérifié le 15 avril 2026) : « Le prélèvement forfaitaire unique est constitué de l'impôt sur le revenu (12,8 %) et des prélèvements sociaux. »"
   },
 
   pfu_global: {
@@ -163,10 +163,10 @@ export const P = {
     valeur: { standard: 0.314, categoriesMaintenues: 0.30 },
     base: "CGI art. 200 A + CSS art. L. 136-8",
     doctrine: null,
-    source: "https://www.banquetransatlantique.com/fr/actualites/loi-de-financement-de-la-securite-sociale-pour-2026-hausse-de-la-CSG.html",
-    verifieLe: "2026-08-05",
+    source: "https://www.service-public.gouv.fr/particuliers/vosdroits/F2329",
+    verifieLe: "2026-12-05",
     statut: "confirme",
-    note: "31,4 % = 12,8 + 18,6 (dividendes, intérêts, plus-values mobilières, crypto…). 30 % = 12,8 + 17,2 pour les catégories restées à 17,2 % de prélèvements sociaux."
+    note: "Service-public F2329 (vérifié le 30 juin 2026) : « l'option du Prélèvement forfaitaire unique (PFU), appelé également flat tax au taux de 31,4 % (ou de 30 %) ». 31,4 % = 12,8 + 18,6 (dividendes, intérêts, plus-values mobilières, crypto…). 30 % = 12,8 + 17,2 pour les catégories restées à 17,2 % de prélèvements sociaux."
   },
 
   csg_deductible: {
@@ -174,10 +174,10 @@ export const P = {
     valeur: 0.068,
     base: "CGI art. 154 quinquies",
     doctrine: null,
-    source: "https://www.hagnere-patrimoine.fr/guides-patrimoine/comment-payer-moins-impots/lfss-2026-article-12-prelevements-sociaux",
-    verifieLe: "2026-08-05",
+    source: "https://www.service-public.gouv.fr/particuliers/vosdroits/F2329",
+    verifieLe: "2026-12-05",
     statut: "confirme",
-    note: "Inchangée malgré la hausse de la CSG : les 1,4 point supplémentaires ne sont pas déductibles. Déductible du revenu imposable de l'année suivante, et uniquement lorsque le revenu est soumis au barème progressif (jamais avec le PFU)."
+    note: "Service-public F2329 (vérifié le 30 juin 2026) : « une part de la CSG versée au taux de 10,6 % (ou de 9,2 %) est déductible de vos revenus. Cette part déductible est de 6,8 %. » Inchangée malgré la hausse de la CSG : les 1,4 point supplémentaires ne sont pas déductibles. Déductible du revenu imposable de l'année suivante, et uniquement lorsque le revenu est soumis au barème progressif (jamais avec le PFU)."
   },
 
   dividendes_abattement: {
@@ -185,10 +185,10 @@ export const P = {
     valeur: 0.40,
     base: "CGI art. 158, 3-2°",
     doctrine: null,
-    source: "https://www.victorisavocat.com/blog/flat-tax-le-guide-complet-pour-les-dirigeants-et-investisseurs-en-2026",
-    verifieLe: "2026-08-05",
+    source: "https://www.service-public.gouv.fr/particuliers/vosdroits/F2613",
+    verifieLe: "2026-12-05",
     statut: "confirme",
-    note: "N'existe QUE sur option globale pour le barème (case 2OP). Aucun abattement avec le PFU."
+    note: "Service-public F2613 (vérifié le 15 avril 2026) range l'« Abattement de 40 % sur les dividendes » parmi les avantages ouverts par l'option pour le barème et perdus avec le PFU. N'existe QUE sur option globale pour le barème (case 2OP). Aucun abattement avec le PFU."
   },
 
   /* ----------------------------------------------- Plus-values immobilières --- */
@@ -197,21 +197,21 @@ export const P = {
     valeur: 0.19,
     base: "CGI art. 200 B",
     doctrine: "BOI-RFPI-PVI",
-    source: "https://www.hagnere-patrimoine.fr/guides-patrimoine/comment-payer-moins-impots/plus-value-immobiliere-2026",
-    verifieLe: "2026-08-05",
+    source: "https://www.service-public.gouv.fr/particuliers/vosdroits/F10864",
+    verifieLe: "2026-12-05",
     statut: "confirme",
-    note: "Prélèvement libératoire, non soumis au barème. Total avec PS : 36,2 %."
+    note: "Prélèvement libératoire, non soumis au barème. Total avec PS : 36,2 % (19 % + 17,2 %). Service-public F10864 (vérifié le 15 avril 2026) : « La plus-value immobilière, après déduction du ou des abattements, est imposée à l'impôt sur le revenu au taux de 19 % » ; prélèvements sociaux « au taux de 17,2 % »."
   },
 
   pvimmo_abattement_ir: {
     libelle: "Abattement pour durée de détention — impôt sur le revenu",
     valeur: { debutAnnee: 6, tauxCourant: 0.06, anneeFinale: 22, tauxFinal: 0.04, exonerationA: 22 },
     base: "CGI art. 150 VC, I",
-    doctrine: "BOI-RFPI-PVI-20-20",
-    source: "https://www.hagnere-patrimoine.fr/guides-patrimoine/comment-payer-moins-impots/plus-value-immobiliere-2026",
-    verifieLe: "2026-08-05",
+    doctrine: "BOI-RFPI-PVI-20-20 (version du 18/07/2023)",
+    source: "https://bofip.impots.gouv.fr/bofip/292-PGP.html/identifiant=BOI-RFPI-PVI-20-20-20230718",
+    verifieLe: "2026-12-05",
     statut: "confirme",
-    note: "6 % par an de la 6e à la 21e année, 4 % la 22e année, exonération totale au-delà de 22 ans. La réforme dite « des 17 ans » n'a pas été adoptée dans la LF 2026."
+    note: "BOFiP : « 6 % pour chaque année de détention au-delà de la cinquième et jusqu'à la vingt-et-unième ; 4 % au terme de la vingt-deuxième année de détention » ; exonération « au-delà d'un délai de détention de vingt-deux ans ». Recoupé avec service-public F10864 (tableau des taux d'abattement). 6 % par an de la 6e à la 21e année, 4 % la 22e année, exonération totale au-delà de 22 ans. La réforme dite « des 17 ans » n'a pas été adoptée dans la LF 2026."
   },
 
   pvimmo_abattement_ps: {
@@ -221,11 +221,11 @@ export const P = {
       tauxFinal: 0.09, exonerationA: 30
     },
     base: "CGI art. 150 VC, I",
-    doctrine: "BOI-RFPI-PVI-20-20",
-    source: "https://www.hagnere-patrimoine.fr/guides-patrimoine/comment-payer-moins-impots/plus-value-immobiliere-2026",
-    verifieLe: "2026-08-05",
+    doctrine: "BOI-RFPI-PVI-20-20 (version du 18/07/2023)",
+    source: "https://bofip.impots.gouv.fr/bofip/292-PGP.html/identifiant=BOI-RFPI-PVI-20-20-20230718",
+    verifieLe: "2026-12-05",
     statut: "confirme",
-    note: "1,65 % par an de la 6e à la 21e année, 1,60 % la 22e année, 9 % par an de la 23e à la 30e année, exonération totale au-delà de 30 ans."
+    note: "BOFiP : « 1,65 % pour chaque année de détention au-delà de la cinquième et jusqu'à la vingt-et-unième ; 1,60 % pour la vingt-deuxième année de détention ; 9 % pour chaque année au-delà de la vingt-deuxième » ; exonération « au-delà d'un délai de détention de trente ans ». Recoupé avec service-public F10864. 1,65 % par an de la 6e à la 21e année, 1,60 % la 22e année, 9 % par an de la 23e à la 30e année, exonération totale au-delà de 30 ans."
   },
 
   pvimmo_forfait_frais_acquisition: {
@@ -301,7 +301,7 @@ export const P = {
     base: "CGI art. 779, I", doctrine: null,
     source: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000026292566",
     verifieLe: "2026-08-16", statut: "confirme",
-    note: "Abattement individuel : par enfant ET par parent. Rappel fiscal 15 ans (CGI art. 784). Non revalorisé depuis 2011, gelé jusqu'au 31/12/2028."
+    note: "Abattement individuel : par enfant ET par parent. Rappel fiscal 15 ans (CGI art. 784). Montant de 100 000 € applicable aux successions ouvertes à compter du 17 août 2012 (BOI-ENR-DMTG-10-50-20 § 20, version du 24/05/2023) ; il était de 159 325 € du 1er janvier 2011 au 16 août 2012 et n'a pas changé depuis (historique des abattements de la FAQ « déclaration de don manuel en ligne » d'impots.gouv.fr, mise à jour du 09/10/2026). Aucune règle de gel datée n'a été trouvée dans les sources consultées."
   },
   succession_abattement_handicap: {
     libelle: "Abattement supplémentaire pour héritier handicapé",
@@ -482,21 +482,30 @@ export const P = {
        ir_abattement_frais_pro      { taux, minimum, plafond }, en fraction et en €  */
   pvimmo_surtaxe_seuil: {
     libelle: "Taxe sur les plus-values immobilières élevées : seuil de déclenchement",
-    valeur: null, base: null, doctrine: null, source: null,
-    verifieLe: null, statut: "a_verifier",
-    note: "Montant de plus-value nette imposable au-delà duquel la taxe est due. Distinct du barème de la taxe (entrée pvimmo_surtaxe), qui comporte des mécanismes de lissage. Base légale à relever dans le texte lors de la vérification."
+    valeur: 50000, unite: "€",
+    base: "CGI art. 1609 nonies G — article cité par le BOFiP et service-public ; texte Légifrance non consulté (accès refusé depuis l'environnement de vérification)",
+    doctrine: "BOI-RFPI-TPVIE-20 § 20 à 50 (version du 18/07/2023)",
+    source: "https://bofip.impots.gouv.fr/bofip/8597-PGP.html/identifiant=BOI-RFPI-TPVIE-20-20230718",
+    verifieLe: "2026-12-05", statut: "confirme",
+    note: "BOFiP : « La taxe est due par le cédant dès lors que le montant de la plus-value imposable réalisée est supérieur à 50 000 € » — la taxe est donc due au-delà de 50 000 €, pas à 50 000 € tout rond. Le seuil s'apprécie après l'abattement pour durée de détention. Une fois le seuil franchi, le taux s'applique au montant total de la plus-value, « dès le premier euro ». Pluralité de cédants : seuil apprécié sur la quote-part de chaque indivisaire, concubin ou partenaire de PACS ; pour un bien de communauté, il est admis de l'apprécier sur la quote-part de chaque époux. Distinct du barème de la taxe (entrée pvimmo_surtaxe), qui comporte des mécanismes de lissage. Recoupé avec service-public F10864 (vérifié le 15 avril 2026) : « Une taxe supplémentaire s'applique en cas de plus-value imposable supérieure à 50 000 € »."
   },
   pvimmo_exoneration_cession: {
     libelle: "Plus-value immobilière : exonération des cessions de faible montant",
-    valeur: null, base: null, doctrine: null, source: null,
-    verifieLe: null, statut: "a_verifier",
-    note: "Prix de cession en dessous duquel la plus-value est exonérée. Relever aussi la règle d'appréciation en cas de bien détenu en indivision ou par un couple. Base légale à relever dans le texte lors de la vérification."
+    valeur: 15000, unite: "€",
+    base: "CGI art. 150 U, II-6° — article cité par le BOFiP ; texte Légifrance non consulté (accès refusé depuis l'environnement de vérification)",
+    doctrine: "BOI-RFPI-PVI-10-40-70 § 1 à 100 (version du 14/04/2014)",
+    source: "https://bofip.impots.gouv.fr/bofip/4290-PGP.html/identifiant=BOI-RFPI-PVI-10-40-70-20140414",
+    verifieLe: "2026-12-05", statut: "confirme",
+    note: "BOFiP : plus-value exonérée d'impôt sur le revenu, « et par suite de prélèvements sociaux », « lorsque le prix de cession est inférieur ou égal à 15 000 € » — un prix de 15 000 € exactement est donc exonéré. Seuil apprécié bien par bien et non annuellement, sur la valeur en pleine propriété. Indivision : seuil apprécié « au regard de chaque quote-part indivise, quelle que soit la valeur totale du bien cédé » (exemple BOFiP : bien vendu 70 000 €, indivisaire à 20 % exonéré avec 14 000 €, indivisaire à 80 % imposable). Époux : « il est admis […] d'apprécier le seuil de 15 000 € dans les mêmes conditions que pour les biens détenus en indivision, y compris en cas de mariage sous le régime de la communauté légale ou conventionnelle ». Le BOFiP ne traite pas à part les partenaires de PACS sur ce seuil (non vérifié). Démembrement : seuil apprécié sur la valeur en pleine propriété. Recoupé avec service-public F10864 (vérifié le 15 avril 2026) : exonération si le « prix de vente ne dépasse pas 15 000 € »."
   },
   ir_abattement_frais_pro: {
     libelle: "Salaires : déduction forfaitaire pour frais professionnels",
-    valeur: null, base: null, doctrine: null, source: null,
-    verifieLe: null, statut: "a_verifier",
-    note: "Taux de la déduction forfaitaire, avec son minimum et son plafond pour les revenus de l'année. Distinguer l'année de perception des revenus de l'année d'imposition. Base légale à relever dans le texte lors de la vérification."
+    valeur: { taux: 0.10, minimum: 509, plafond: 14555 }, unite: "€",
+    base: "CGI art. 83, 3°, al. 2 — article cité par le BOFiP ; texte Légifrance non consulté (accès refusé depuis l'environnement de vérification)",
+    doctrine: "BOI-RSA-BASE-30-50-20 (version du 01/03/2019) · BOI-BAREME-000035 § 70 (version du 17/02/2026)",
+    source: "https://bofip.impots.gouv.fr/bofip/10855-PGP.html/identifiant=BOI-BAREME-000035-20260217",
+    verifieLe: "2026-12-05", statut: "confirme",
+    note: "Revenus perçus en 2025, imposés en 2026. BOFiP BOI-BAREME-000035, tableau « Montant 2025 » : minimum 509 €, plafond 14 555 € (2024 : 504 € et 14 426 €). Recoupé avec la notice 2042 « Déclaration des revenus 2025 » (« Déduction 10 % (maximum 14 555 €) », « au minimum de 509 € »), la notice 2041-GP 2026 (« pour l'imposition des rémunérations perçues en 2025, 14 555 € ») et impots.gouv.fr (« au minimum, à 509 € (sauf si la rémunération déclarée est inférieure) ; au maximum, à 14 555 € »). Calculée séparément pour chaque membre du foyer ; le minimum ne peut pas dépasser le salaire lui-même. Exclue en cas d'option pour les frais réels."
   },
 
   apport_cession: {
