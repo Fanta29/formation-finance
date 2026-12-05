@@ -228,6 +228,18 @@ att("ARCE, 518 jours à 40 € (Unédic)", chomage({ areMensuelle: 40 * 518, moi
 // en jours (le moteur n'arrondit pas à 17 jours, soit 544 €).
 // https://www.unedic.org/la-reglementation/fiches-thematiques/cumul-allocation-salaire
 att("ARE maintenue, 960 € et 600 € de revenus (Unédic)", chomage({ areMensuelle: 960, moisRestants: 24, salaireAnterieur: 0 }, 7200, areR, null).areMois, 540, 0.01);
+// Source : circulaire Unédic n° 2026-06 du 1er septembre 2026, fiche 8, exemple 1, p. 239 / 351 (micro-entreprise,
+// vente) : « Allocations dues = (57 € x 30 j.) – [(1 500 € x 0,71) x 0,70] = 1 710 € – 745,50 € = 964,50 € » ;
+// « Plafond = 3 042 € » non atteint (964,50 + 1 065 = 2 029,50). Avant conversion en jours (le moteur n'arrondit pas).
+// https://s3.eusc-de-east-1.amazonaws.eu/unedic-eks-prod-jobs/unedic/circulars/PRE-CIRC-Circulaire_n2026-06_du_1er_septembre_2026.pdf
+att("ARE maintenue, micro, CA abattu de 1 065 € (circulaire 2026-06)", chomage({ areMensuelle: 1710, moisRestants: 24, salaireAnterieur: 3042 }, 1065 * 12, areR, null).areMois, 964.50, 0.01);
+// Même circulaire, fiche 7, exemples 1 et 2, p. 218 / 351 : la rémunération retenue est brute ; la fiche 8 (p. 234)
+// applique « le même principe » aux activités non salariées (clé salaire = "brut" pour le président de SAS).
+// Exemple 1 : « 1 710 € – (2 100 € x 0,70) = 1 710 € – 1 470 € = 240 € » ; 240 + 2 100 = 2 340 < 3 042.
+att("ARE maintenue, 2 100 € bruts (circulaire 2026-06, fiche 7 ex. 1)", chomage({ areMensuelle: 1710, moisRestants: 24, salaireAnterieur: 3042 }, 2100 * 12, areR, null).areMois, 240, 0.01);
+// Exemple 2 : « 675 € – (846 € x 0.70) = 675 € – 592,20 € = 82,80 € » ; 82,80 + 846 = 928,80 > 912,60 →
+// « L'ARE due est limitée à 66,60 € (912,60 € – 846 €) ».
+att("ARE maintenue, plafond du salaire de référence (circulaire 2026-06, fiche 7 ex. 2)", chomage({ areMensuelle: 675, moisRestants: 24, salaireAnterieur: 912.60 }, 846 * 12, areR, null).areMois, 66.60, 0.01);
 
 console.log("\n--- Indépendants et ACRE : paramètres du REGISTRE, montants publiés ---");
 const tnsR = exiger("tns_cotisations"), passR = exiger("pass_annuel"), acreR = exiger("acre");
