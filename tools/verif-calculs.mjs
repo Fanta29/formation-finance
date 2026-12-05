@@ -4,6 +4,7 @@ import { impotRevenu, baremeIR, parts, dividendes, plusValueImmo, abattementIR, 
   impotSocietes, societeDividendes, microEntreprise, cotisationsIndependant, cotisationsSalaire,
   salairePourBudget, irSupplementaire, sasuMixte, eurlIS, chomage, facteurAcre, montantLigne } from "../assets/js/calculs.js";
 import { orienter } from "../assets/js/statuts.js";
+import { exiger } from "../assets/js/params.js";
 
 let ko = 0;
 const r2 = n => Math.round(n * 100) / 100;
@@ -179,6 +180,22 @@ att("ARCE, retenue", chomage({ areMensuelle: 1500, moisRestants: 18 }, 0, areF, 
 const lS = { mode: "seuil", seuilPass: 1, taux: 0.0014, plafondPass: 8 };
 att("Mode seuil, sous le seuil", montantLigne(lS, 40000, PASSF), 0, 0.001);
 att("Mode seuil, au-delà", montantLigne(lS, 50000, PASSF), 70, 0.001);
+
+console.log("\n--- ARCE et cumul ARE : paramètres du REGISTRE, exemples publiés ---");
+const areR = exiger("are_cumul"), arceR = exiger("arce");
+// Source : France Travail, « ARE, ARCE, Acre : […] le guide complet 2026 » (consulté le 2026-12-05) :
+// « Montant ARCE = 60 % × 18 000 € = 10 800 €, 3 % (participation retraites) = 10 476 € net. »
+// https://www.francetravail.fr/actualites/a-laffiche/2026/are-arce-acre-creer-son-entrepri.html
+att("ARCE, 18 000 € de droits restants (France Travail)", chomage({ areMensuelle: 1000, moisRestants: 18 }, 0, areR, arceR).arce, 10476, 0.01);
+// Source : Unédic, fiche « Aide à la reprise ou à la création d'entreprise (ARCE) » (mise à jour le 5 octobre 2026) :
+// « [(40 € x 518) x 0,60] = 12 432 € » ; « 12 432 € - 373 €* = 12 059 € » (373 € arrondi de 372,96 €).
+// https://www.unedic.org/la-reglementation/fiches-thematiques/aide-la-reprise-ou-la-creation-dentreprise-arce
+att("ARCE, 518 jours à 40 € (Unédic)", chomage({ areMensuelle: 40 * 518, moisRestants: 1 }, 0, areR, arceR).arce, 12059, 0.05);
+// Source : Unédic, fiche « Cumul ARE-Rémunération » (mise à jour le 5 octobre 2026), activité non salariée :
+// ARE de 960 €/mois, rémunération de 600 €/mois : « J = [960 - (600 x 0,70)] ÷ 32 » → 540 € avant conversion
+// en jours (le moteur n'arrondit pas à 17 jours, soit 544 €).
+// https://www.unedic.org/la-reglementation/fiches-thematiques/cumul-allocation-salaire
+att("ARE maintenue, 960 € et 600 € de revenus (Unédic)", chomage({ areMensuelle: 960, moisRestants: 24, salaireAnterieur: 0 }, 7200, areR, null).areMois, 540, 0.01);
 
 console.log(ko === 0 ? "\nTOUS LES CONTRÔLES PASSENT\n" : `\n${ko} CONTRÔLE(S) EN ÉCHEC\n`);
 process.exit(ko === 0 ? 0 : 1);
