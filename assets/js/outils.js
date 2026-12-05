@@ -417,7 +417,9 @@ $("#st-go").onclick = () => {
      servent à calculer l'impôt supplémentaire que provoque le projet. */
   const foyer = { autres: val("#st-autres"), couple: $("#st-couple").value === "1",
     enfants: Math.min(10, Math.floor(val("#st-enfants"))) };
-  const tauxTmi = tmi(foyer.autres / parts(foyer).total);
+  /* Taux marginal atteint une fois le bénéfice du projet ajouté aux autres
+     revenus : c'est lui qui se compare au taux réduit de l'IS. */
+  const tauxTmi = tmi((foyer.autres + Math.max(0, ca - charges)) / parts(foyer).total);
   const reduit = exiger("is_taux_reduit"), normal = exiger("is_taux_normal");
 
   /* Le chiffrage micro et le scénario « société à l'IS » ne valent que pour
@@ -476,7 +478,7 @@ $("#st-go").onclick = () => {
   if (entreprise) {
     const avecAre = $("#st-are").checked;
     const nets = comparerNets({ categorie: activite === "reglementee" ? "bnc" : activite,
-      reglementee: caisse, ca, charges, foyer, capitalBase: val("#st-capital"),
+      reglementee: caisse, associes, ca, charges, foyer, capitalBase: val("#st-capital"),
       acre: $("#st-acre").checked,
       chomage: avecAre ? { areMensuelle: val("#st-are-mois"), moisRestants: val("#st-are-reste") } : null });
     const chiffres = nets.filter(n => n.net !== null).map(n => n.net);
@@ -510,7 +512,9 @@ $("#st-go").onclick = () => {
     }
     garde = `<h3>Ce que vous gardez</h3>
       <p class="muted">Net en poche estimé sur un an, si tout le bénéfice prévu (${eur(benefice)}) est
-        prélevé, une fois payés les cotisations sociales et le supplément d'impôt de votre foyer.</p>
+        prélevé, une fois payés les cotisations sociales et le supplément d'impôt de votre foyer.${associes
+        ? " À plusieurs, le chiffrage est établi comme si un seul associé dirigeant percevait l'ensemble ; il donne un ordre de grandeur, pas la part de chacun."
+        : ""}</p>
       <div class="result">
         <div class="head"><span class="k">Net en poche par an, selon la forme</span>
           <span class="v">${ecart === null ? "chiffrage partiel" : "écart de " + eur(ecart)}</span></div>

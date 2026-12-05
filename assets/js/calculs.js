@@ -446,7 +446,8 @@ export function chomage(c, revenuAnnuel, areP, arceP) {
  * Net en poche estimé, forme par forme, pour un bénéfice avant rémunération.
  * @param {object} o  categorie ("vente"|"services"|"bnc"), reglementee (bool),
  *   ca, charges, foyer { autres, couple, enfants }, capitalBase (capital, primes
- *   et comptes courants), acre (bool), chomage { areMensuelle, moisRestants } | null
+ *   et comptes courants), acre (bool), associes (bool),
+ *   chomage { areMensuelle, moisRestants } | null
  */
 export function comparerNets(o) {
   const B = Math.max(0, o.ca - o.charges);
@@ -456,9 +457,14 @@ export function comparerNets(o) {
   const sal = bareme("assimile_salarie_cotisations");
   const g = estUtilisable("eurl_is_gerant") ? exiger("eurl_is_gerant") : null;
 
+  /* À plusieurs, les formes individuelles sont exclues et les sociétés
+     prennent leur nom pluripersonnel. */
+  const nomSA = o.associes ? "SAS" : "SASU";
+
   /* 1. Micro-entreprise : cotisations sur le CA, impôt sur le bénéfice forfaitaire. */
   const m = microEntreprise(o.categorie, o.ca, o.charges);
-  if (o.reglementee) res.push(nonChiffre("micro", "Micro-entreprise", "selon votre caisse"));
+  if (o.associes) { /* forme individuelle : sans objet */ }
+  else if (o.reglementee) res.push(nonChiffre("micro", "Micro-entreprise", "selon votre caisse"));
   else if (m.cotisations === null || m.baseImposable === null) res.push(nonChiffre("micro", "Micro-entreprise", "à vérifier"));
   else if (m.depasseSeuil) res.push(nonChiffre("micro", "Micro-entreprise", "plafond dépassé"));
   else {
@@ -478,7 +484,8 @@ export function comparerNets(o) {
 
   /* 2. Indépendant au réel : EI ou EURL à l'IR, tout le bénéfice prélevé. */
   const NOM_IND = "Indépendant au réel (EI, EURL à l'IR)";
-  if (o.reglementee) res.push(nonChiffre("independant", NOM_IND, "selon votre caisse"));
+  if (o.associes) { /* forme individuelle : sans objet */ }
+  else if (o.reglementee) res.push(nonChiffre("independant", NOM_IND, "selon votre caisse"));
   else if (!tns) res.push(nonChiffre("independant", NOM_IND, "à vérifier"));
   else {
     const c = cotisationsIndependant(B, tns.b, tns.pass);
@@ -495,7 +502,7 @@ export function comparerNets(o) {
   }
 
   /* 3. EURL à l'IS : répartition entre rémunération et dividendes. */
-  const NOM_EURL = "EURL à l'IS, gérant majoritaire";
+  const NOM_EURL = o.associes ? "SARL à l'IS, gérant majoritaire" : "EURL à l'IS, gérant majoritaire";
   if (o.reglementee) res.push(nonChiffre("eurl_is", NOM_EURL, "selon votre caisse"));
   else if (!tns || !g) res.push(nonChiffre("eurl_is", NOM_EURL, "à vérifier"));
   else {
@@ -511,11 +518,11 @@ export function comparerNets(o) {
   }
 
   /* 4. SASU : tout en salaire, tout en dividendes, et la meilleure répartition. */
-  if (!sal) res.push(nonChiffre("salaire", "SASU, tout en salaire", "à vérifier"));
+  if (!sal) res.push(nonChiffre("salaire", `${nomSA}, tout en salaire`, "à vérifier"));
   else {
     const x1 = sasuMixte(B, 1, o.foyer, sal);
     const x = {
-      cle: "salaire", nom: "SASU, tout en salaire", cotisations: x1.cotisations, impots: x1.ir + x1.is + x1.prelevementDiv,
+      cle: "salaire", nom: `${nomSA}, tout en salaire`, cotisations: x1.cotisations, impots: x1.ir + x1.is + x1.prelevementDiv,
       net: x1.net,
       detail: [["Cotisations patronales et salariales", x1.cotisations],
                ["Impôt sur le revenu supplémentaire du foyer", x1.ir]],
@@ -530,7 +537,7 @@ export function comparerNets(o) {
   const pfu = exiger("pfu_global").standard;
   const dist = B - is.impot;
   res.push({
-    cle: "dividendes", nom: "SASU, tout en dividendes", cotisations: 0, impots: is.impot + dist * pfu,
+    cle: "dividendes", nom: `${nomSA}, tout en dividendes`, cotisations: 0, impots: is.impot + dist * pfu,
     net: dist * (1 - pfu),
     detail: [["Impôt sur les sociétés", is.impot], ["Prélèvement forfaitaire unique", dist * pfu]],
     variantes: [], revenuChomage: { dividendes: dist }
@@ -539,7 +546,7 @@ export function comparerNets(o) {
     const rep = meilleureRepartition(r => sasuMixte(B, r, o.foyer, sal));
     const b = rep.meilleure;
     res.push({
-      cle: "sasu_mixte", nom: "SASU, meilleure répartition", cotisations: b.cotisations,
+      cle: "sasu_mixte", nom: `${nomSA}, meilleure répartition`, cotisations: b.cotisations,
       impots: b.ir + b.is + b.prelevementDiv, net: b.net, repartition: rep,
       sousTitre: `${Math.round(b.r * 100)} % du bénéfice en salaire`,
       detail: [["Cotisations sur le salaire", b.cotisations], ["Impôt sur les sociétés", b.is],
