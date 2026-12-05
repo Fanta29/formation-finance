@@ -475,6 +475,67 @@ export const P = {
     note: "Seuils de base, appréciés sur le CA HT de l'année civile précédente : 85 000 € pour les livraisons de biens, ventes à consommer sur place et hébergement ; 37 500 € pour les autres prestations de services. Clé bnc : le BOFiP précise que « le caractère commercial ou non commercial des opérations réalisées est sans incidence » — des prestations BNC relèvent donc du seuil de 37 500 € (service-public F21746 donne aussi 37 500 € pour les activités libérales, sauf avocat). Seuils majorés : 93 500 € et 41 250 € ; leur dépassement en cours d'année fait perdre la franchise dès le jour du dépassement ; un CA compris entre le seuil de base et le seuil majoré la fait perdre au 1er janvier suivant. Seuils particuliers non couverts : avocats (50 000 € / 55 000 € pour les activités réglementées) et auteurs-artistes (50 000 € / 55 000 €), 35 000 € / 38 500 € pour leurs autres activités. Réforme : la LF 2025 prévoyait un seuil unique de 25 000 € ; service-public indique que cette proposition « a été abandonnée » et que les seuils 2026 « restent inchangés » ; le BOFiP a intégré au 01/07/2026 la loi n° 2025-1044 du 3 novembre 2025. Recoupé avec service-public F21746 (https://entreprendre.service-public.gouv.fr/vosdroits/F21746) et autoentrepreneur.urssaf.fr."
   },
 
+  /* Rémunération du dirigeant et aides à la création. Lues par calculs.js
+     (eurlIS, acre, chomage). Formes attendues de `valeur` :
+
+     eurl_is_gerant : {
+       seuilDividendesFraction: fraction,   // part de (capital + primes + comptes
+                                            // courants) au-delà de laquelle les
+                                            // dividendes du gérant majoritaire
+                                            // supportent les cotisations sociales
+       psSurPartSoumise: true | false,      // la part soumise aux cotisations
+                                            // supporte-t-elle AUSSI les prélèvements
+                                            // sociaux du patrimoine ?
+       deductionFraisProRemuneration: true | false  // la rémunération du gérant
+                                            // ouvre-t-elle la déduction forfaitaire
+                                            // pour frais professionnels ?
+     }
+     acre : {
+       micro: { facteurTaux: fraction },    // taux de cotisation micro pendant
+                                            // l'ACRE = taux normal × facteurTaux
+       nonMicro: {
+         exonerationTotaleJusquaPass: n,    // exonération complète jusqu'à n PASS
+         exonerationNulleAPass: n,          // dégressive, nulle à partir de n PASS
+         lignesTns: ["libellé", …],         // lignes de tns_cotisations concernées
+         lignesSalarie: ["libellé", …]      // lignes de assimile_salarie_cotisations
+       }
+     }
+     are_cumul : {
+       tauxDeduction: fraction,             // ARE du mois = ARE − taux × revenu retenu
+       revenuRetenu: {                      // revenu d'activité pris en compte, selon le cas
+         micro: "ca" | "caAbattu",          // chiffre d'affaires, ou après abattement
+         independant: "resultat",           // résultat fiscal de l'indépendant au réel
+         salaire: "brut" | "net",           // rémunération du dirigeant assimilé salarié
+         gerant: "nette" | "avantCotisations", // rémunération du gérant majoritaire
+         dividendes: true | false           // les dividendes sont-ils retenus ?
+       }
+     }
+     arce : { part: fraction, versements: n } // capital = part × droits restants  */
+  eurl_is_gerant: {
+    libelle: "EURL ou SARL à l'IS : dividendes et rémunération du gérant majoritaire",
+    valeur: null, base: null, doctrine: null, source: null,
+    verifieLe: null, statut: "a_verifier",
+    note: "Fraction du capital, des primes d'émission et des comptes courants d'associé au-delà de laquelle les dividendes du gérant majoritaire sont soumis aux cotisations sociales ; traitement de cette part au regard des prélèvements sociaux ; déduction forfaitaire pour frais professionnels sur sa rémunération. Base légale à relever dans le texte lors de la vérification."
+  },
+  acre: {
+    libelle: "ACRE : exonération partielle de cotisations en début d'activité",
+    valeur: null, base: null, doctrine: null, source: null,
+    verifieLe: null, statut: "a_verifier",
+    note: "Taux réduit des micro-entrepreneurs pendant l'ACRE, et exonération dégressive des autres créateurs selon leur revenu, cotisations concernées, durée et conditions d'éligibilité. Les règles ont changé en cours d'année 2026 : relever celles applicables à la date de début d'activité retenue."
+  },
+  are_cumul: {
+    libelle: "ARE : cumul de l'allocation avec les revenus d'une activité créée",
+    valeur: null, base: null, doctrine: null, source: null,
+    verifieLe: null, statut: "a_verifier",
+    note: "Règle de réduction de l'allocation mensuelle en fonction des revenus de l'activité, revenu retenu selon le statut (micro, indépendant au réel, dirigeant assimilé salarié, dividendes), et report des jours non indemnisés."
+  },
+  arce: {
+    libelle: "ARCE : versement en capital d'une partie des droits à l'ARE",
+    valeur: null, base: null, doctrine: null, source: null,
+    verifieLe: null, statut: "a_verifier",
+    note: "Part des droits restants versée en capital, nombre et calendrier des versements, conditions (ACRE, incompatibilité avec le cumul ARE)."
+  },
+
   /* Chiffres cités par les simulateurs, pas encore au registre. Formes attendues
      de `valeur` (clés lues par calculs.js et outils.js) :
        pvimmo_surtaxe_seuil         nombre, en € de plus-value nette imposable

@@ -150,6 +150,11 @@ $("#app").innerHTML = `
         </select>
       </div>
       <div>
+        <label for="st-capital">Capital, primes et comptes courants d'associé
+          <span class="hint">Apports prévus ; sert au calcul des dividendes du gérant d'EURL</span></label>
+        <input type="number" id="st-capital" value="1000" min="0" step="500">
+      </div>
+      <div>
         <label for="st-clients">Vos clients</label>
         <select id="st-clients">
           <option value="part">Surtout des particuliers</option>
@@ -195,10 +200,24 @@ $("#app").innerHTML = `
         <span>Le projet complète un emploi salarié que je conserve</span></label>
       <label class="check"><input type="checkbox" id="st-are">
         <span>Je perçois l'allocation chômage (ARE)</span></label>
+      <label class="check"><input type="checkbox" id="st-acre">
+        <span>Je compte demander l'ACRE (exonération de début d'activité)</span></label>
       <label class="check"><input type="checkbox" id="st-protection">
         <span>Une protection sociale étendue (retraite, prévoyance) est une priorité</span></label>
       <label class="check"><input type="checkbox" id="st-salarie">
         <span>Je préférerais rester salarié plutôt que créer une entreprise</span></label>
+    </div>
+    <div class="form-grid" id="st-are-detail" style="display:none">
+      <div>
+        <label for="st-are-mois">Allocation mensuelle actuelle
+          <span class="hint">Montant de l'ARE perçu par mois</span></label>
+        <input type="number" id="st-are-mois" value="1500" min="0" step="50">
+      </div>
+      <div>
+        <label for="st-are-reste">Droits restants
+          <span class="hint">En mois, à la date de création</span></label>
+        <input type="number" id="st-are-reste" value="18" min="0" max="48" step="1">
+      </div>
     </div>
     <button class="btn" id="st-go" style="margin-top:16px">Comparer les formes</button>
     <div id="st-out"></div>
@@ -387,6 +406,8 @@ function carteForme(f) {
   </article>`;
 }
 
+$("#st-are").onchange = () => { $("#st-are-detail").style.display = $("#st-are").checked ? "" : "none"; };
+
 $("#st-go").onclick = () => {
   const val = s => Math.max(0, Number($(s).value) || 0);
   const activite = $("#st-act").value;
@@ -453,33 +474,59 @@ $("#st-go").onclick = () => {
   /* --- net en poche, forme par forme --- */
   let garde = "";
   if (entreprise) {
+    const avecAre = $("#st-are").checked;
     const nets = comparerNets({ categorie: activite === "reglementee" ? "bnc" : activite,
-      reglementee: caisse, ca, charges, foyer });
+      reglementee: caisse, ca, charges, foyer, capitalBase: val("#st-capital"),
+      acre: $("#st-acre").checked,
+      chomage: avecAre ? { areMensuelle: val("#st-are-mois"), moisRestants: val("#st-are-reste") } : null });
     const chiffres = nets.filter(n => n.net !== null).map(n => n.net);
     const ecart = chiffres.length > 1 ? Math.max(...chiffres) - Math.min(...chiffres) : null;
-    const details = nets.filter(n => n.net !== null).map(n => `<h4>${n.nom}</h4>${lignes([
+    const nom = n => n.sousTitre ? `${n.nom} (${n.sousTitre})` : n.nom;
+    const details = nets.filter(n => n.net !== null).map(n => `<h4>${nom(n)}</h4>${lignes([
       ["Bénéfice avant rémunération", eur(benefice)],
       ...n.detail.map(([l, v]) => [l, "− " + eur2(v)]),
       ["Net en poche", eur2(n.net), "total"],
-      ...(n.variante ? [[`Net ${n.variante.libelle}`, eur2(n.variante.net)]] : [])
-    ])}`).join("");
+      ...n.variantes.map(([l, v]) => [l, v === null ? NC : (l.startsWith("Cotisations") ? "+ " : "") + eur2(v)])
+    ])}${n.repartition ? `<p class="muted">Autres répartitions : ${n.repartition.points.map(p =>
+      `${Math.round(p.r * 100)} % → ${eur(p.net)}`).join(" · ")}</p>` : ""}`).join("");
+    let blocChomage = "";
+    if (avecAre) {
+      const avec = nets.filter(n => n.net !== null);
+      blocChomage = avec.length && avec[0].chomage === null
+        ? alerte(`<b>Allocation chômage.</b> Les règles de cumul de l'ARE avec les revenus d'une activité
+            et le montant de l'ARCE ne sont pas encore vérifiés au registre : ils ne sont pas chiffrés.`)
+        : `<div class="result">
+            <div class="head"><span class="k">Allocation chômage la première année</span>
+              <span class="v">ARE ou ARCE</span></div>
+            ${lignes(avec.map(n => [`${nom(n)} — ARE maintenue (${eur(n.chomage.areMois)} par mois)`,
+              eur(n.chomage.arePremiereAnnee)]).concat(avec.length && avec[0].chomage.arce !== null
+              ? [["ARCE, quelle que soit la forme (capital, en plusieurs versements)", eur(avec[0].chomage.arce)]]
+              : [["ARCE", NC]]))}
+          </div>
+          ${alerte(`<b>Lecture.</b> L'ARE maintenue est réduite selon le revenu d'activité retenu par
+            France Travail pour chaque forme ; les jours non indemnisés sont reportés et prolongent vos
+            droits, ce que ce total de première année ne montre pas. L'ARCE verse une partie des droits
+            restants en capital et met fin au versement mensuel. Le choix se fait avec France Travail.`)}`;
+    }
     garde = `<h3>Ce que vous gardez</h3>
       <p class="muted">Net en poche estimé sur un an, si tout le bénéfice prévu (${eur(benefice)}) est
         prélevé, une fois payés les cotisations sociales et le supplément d'impôt de votre foyer.</p>
       <div class="result">
         <div class="head"><span class="k">Net en poche par an, selon la forme</span>
           <span class="v">${ecart === null ? "chiffrage partiel" : "écart de " + eur(ecart)}</span></div>
-        ${lignes(nets.map(n => [n.nom, n.net === null ? n.raison : eur(n.net)]))}
+        ${lignes(nets.map(n => [nom(n), n.net === null ? n.raison : eur(n.net)]))}
       </div>
       ${details ? `<details class="nets"><summary>Détail des calculs</summary>${details}</details>` : ""}
       ${alerte(`<b>Ce que le net ne dit pas.</b> Les cotisations d'un indépendant ou d'un salarié
         ouvrent des droits (retraite, indemnités journalières) ; des dividendes n'en ouvrent aucun.
         Un net plus élevé peut donc cacher une protection plus faible. Le salaire du président de SASU
-        n'ouvre pas droit à l'assurance chômage. L'EURL à l'impôt sur les sociétés, qui combine
-        rémunération et dividendes soumis en partie à cotisations, n'est pas chiffrée ici ; une
-        répartition entre salaire et dividendes non plus${caisse
+        n'ouvre pas droit à l'assurance chômage. La « meilleure répartition » est celle qui maximise le
+        net de l'année, sans tenir compte des droits sociaux ni de l'intérêt de laisser des bénéfices
+        en réserve ; elle n'est pas une recommandation. L'ACRE n'est appliquée qu'aux formes « tout en
+        rémunération » et à la micro-entreprise${caisse
           ? ". En société d'exercice libéral, une partie des dividendes peut supporter des cotisations"
-          : ""}.`)}`;
+          : ""}.`)}
+      ${blocChomage}`;
   }
 
   let societe = "";
@@ -574,7 +621,8 @@ $("#st-go").onclick = () => {
     ${sourceTag("is_taux_reduit", "is_taux_normal", "pfu_global", "ir_bareme",
       "micro_seuils_ca", "micro_abattements", "micro_taux_cotisations",
       "micro_versement_liberatoire", "tva_franchise_seuils", "pass_annuel", "tns_cotisations",
-      "assimile_salarie_cotisations", "ir_parts", "ir_decote", "ir_abattement_frais_pro")}
+      "assimile_salarie_cotisations", "ir_parts", "ir_decote", "ir_abattement_frais_pro",
+      "eurl_is_gerant", "acre", "are_cumul", "arce")}
     ${millesime()}
 
     ${alerte(`<b>Ce que ce simulateur ne fait pas.</b> Les cotisations d'un indépendant au réel et
@@ -588,8 +636,9 @@ $("#st-go").onclick = () => {
       (vérifiez la vôtre). Il applique les seuils généraux de franchise de TVA, et non les seuils
       particuliers de certaines professions (avocats, artistes-auteurs). Il ignore la cotisation
       foncière des entreprises, la réserve légale, le statut du conjoint, la SARL de famille, les
-      aides à la création (dont l'exonération partielle de début d'activité, ACRE), les régimes
-      sectoriels (agriculture, meublés de tourisme…) et les règles propres à chaque profession. Le classement résulte d'une grille de critères,
+      aides à la création autres que l'ACRE et l'ARCE, les conditions d'éligibilité à l'ACRE, la
+      fiscalité des dividendes au barème (seul le PFU est appliqué), les régimes sectoriels
+      (agriculture, meublés de tourisme…) et les règles propres à chaque profession. Le classement résulte d'une grille de critères,
       détaillée forme par forme ci-dessus : il ordonne les questions à poser, il ne vaut pas
       recommandation.`)}
     ${alerte(`<b>Un choix réversible, à un coût.</b> On peut passer du régime micro au réel, apporter

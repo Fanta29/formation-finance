@@ -2,7 +2,7 @@
    À exécuter à chaque modification de params.js ou calculs.js :  node tools/verif-calculs.mjs */
 import { impotRevenu, baremeIR, parts, dividendes, plusValueImmo, abattementIR, abattementPS,
   impotSocietes, societeDividendes, microEntreprise, cotisationsIndependant, cotisationsSalaire,
-  salairePourBudget, irSupplementaire } from "../assets/js/calculs.js";
+  salairePourBudget, irSupplementaire, sasuMixte, eurlIS, chomage, facteurAcre } from "../assets/js/calculs.js";
 import { orienter } from "../assets/js/statuts.js";
 
 let ko = 0;
@@ -137,6 +137,32 @@ att("Salaire : net", sb.net, 50000 - 10000 - 1424.625, 0.01);
 att("Salaire : net imposable (CSG non déductible réintégrée)", sb.netImposableAvantFrais, 40000, 0.01);
 // IR supplémentaire : célibataire sans autre revenu, 30 000 € → impôt du cas officiel (A18045)
 att("IR supplémentaire, cas officiel 30 000 €", irSupplementaire(30000, { autres: 0 }), 2103.99, 0.01);
+
+console.log("\n--- Répartitions, ACRE, chômage : paramètres FICTIFS, recalculés à la main ---");
+const fSeul = { autres: 0, couple: false, enfants: 0 };
+const salF = { b: { assiettes: { b: { base: "brut" } }, lignes: [
+  { libelle: "p", payeur: "employeur", assiette: "b", mode: "tranches", tranches: [{ jusquaPass: null, taux: 0.40 }], deductibleIR: true },
+  { libelle: "s", payeur: "salarie", assiette: "b", mode: "tranches", tranches: [{ jusquaPass: null, taux: 0.20 }], deductibleIR: true }] }, pass: PASSF };
+// r = 0 : IS 7 750 sur 48 000, 40 250 distribués × (1 − 31,4 %) = 27 611,50
+att("SASU, tout en dividendes", sasuMixte(48000, 0, fSeul, salF).net, 27611.5, 0.01);
+// r = 0,5 : brut 17 142,86, net 13 714,29, imposable 12 342,86 → IR annulé par la décote ;
+// 24 000 restants → IS 3 600 → 20 400 × 0,686 = 13 994,40 ; total 27 708,69
+att("SASU, moitié en salaire", sasuMixte(48000, 0.5, fSeul, salF).net, 27708.69, 0.02);
+const tnsF = { b: { assiettes: { a: { base: "avant", abattement: 0.26 } }, lignes: [
+  { libelle: "x", payeur: "independant", assiette: "a", mode: "tranches", tranches: [{ jusquaPass: null, taux: 0.40 }], deductibleIR: true }] }, pass: PASSF };
+const gF = { seuilDividendesFraction: 0.10, psSurPartSoumise: false, deductionFraisProRemuneration: true };
+// r = 0 : D 40 250, part soumise 39 250 → cotisations 39 250 × 0,74 × 40 % = 11 618 ;
+// prélèvements 40 250 × 12,8 % + 1 000 × 18,6 % = 5 338 ; net 23 294
+att("EURL à l'IS, tout en dividendes", eurlIS(48000, 0, fSeul, 10000, tnsF, gF).net, 23294, 0.01);
+// r = 1 : cotisations 14 208, rémunération 33 792, frais 10 % → 30 412,80 imposables → IR 2 227,83
+att("EURL à l'IS, tout en rémunération", eurlIS(48000, 1, fSeul, 10000, tnsF, gF).net, 31564.17, 0.01);
+// ARE 1 500 €/mois, 18 mois, revenu 12 000 €/an, réduction 70 % : 800 €/mois, 9 600 € la 1re année ;
+// ARCE 60 % × 27 000 = 16 200
+const ch = chomage({ areMensuelle: 1500, moisRestants: 18 }, 12000, { tauxDeduction: 0.70 }, { part: 0.60 });
+att("ARE maintenue, première année", ch.arePremiereAnnee, 9600, 0.01);
+att("ARCE", ch.arce, 16200, 0.01);
+// exonération dégressive entre 0,75 et 1 PASS : 35 000 € → (40 000 − 35 000) / 10 000 = 0,5
+att("ACRE dégressive", facteurAcre(35000, { exonerationTotaleJusquaPass: 0.75, exonerationNulleAPass: 1 }, PASSF), 0.5, 0.0001);
 
 console.log(ko === 0 ? "\nTOUS LES CONTRÔLES PASSENT\n" : `\n${ko} CONTRÔLE(S) EN ÉCHEC\n`);
 process.exit(ko === 0 ? 0 : 1);

@@ -345,17 +345,116 @@ export function deductionFraisPro(netImposable) {
 /* -------------------------------- Comparaison du net en poche --- */
 
 const nonChiffre = (cle, nom, raison) => ({ cle, nom, net: null, raison });
+/* L'ACRE est présentée comme une économie de cotisations, sans recalcul de
+   l'impôt ni du salaire qu'elle permettrait : c'est un ordre de grandeur. */
+const ACRE = "Cotisations économisées la première année avec l'ACRE (avant impôt)";
 const bareme = cle => estUtilisable(cle) && estUtilisable("pass_annuel")
   ? { b: exiger(cle), pass: exiger("pass_annuel") } : null;
+const somme = (arr, f) => arr.reduce((x, y) => x + f(y), 0);
+
+/* ACRE ------------------------------------------------------------- */
+
+/** Part exonérée (0 à 1) selon le revenu, exonération dégressive entre deux seuils en PASS. */
+export function facteurAcre(revenu, nonMicro, pass) {
+  const a = nonMicro.exonerationTotaleJusquaPass * pass, b = nonMicro.exonerationNulleAPass * pass;
+  if (revenu <= a) return 1;
+  if (revenu >= b) return 0;
+  return (b - revenu) / (b - a);
+}
+/** Montant exonéré sur les lignes désignées par leur libellé. */
+export function exonerationAcre(lignes, libelles, facteur) {
+  return facteur * somme(lignes.filter(l => libelles.includes(l.libelle)), l => l.montant);
+}
+const acreParams = () => estUtilisable("acre") ? exiger("acre") : null;
+
+/* Répartition rémunération / dividendes ------------------------------ */
+
+/**
+ * SASU : une part `r` (0 à 1) du bénéfice finance le coût total du salaire ;
+ * le reste, après IS, est distribué en dividendes au PFU.
+ */
+export function sasuMixte(B, r, foyer, sal) {
+  const c = salairePourBudget(r * B, sal.b, sal.pass);
+  const frais = c.brut > 0 ? deductionFraisPro(c.netImposableAvantFrais) : 0;
+  const irSal = c.brut > 0 ? irSupplementaire(c.netImposableAvantFrais - frais, foyer) : 0;
+  const restant = Math.max(0, B - c.cout);
+  const is = impotSocietes(restant).impot;
+  const D = restant - is;
+  const pfu = exiger("pfu_global").standard;
+  return {
+    r, brut: c.brut, cotisations: c.employeur + c.salarie, is, dividendes: D, prelevementDiv: D * pfu,
+    ir: irSal, net: c.net - irSal + D * (1 - pfu), lignesSalaire: c.lignes, revenuSalaire: c.brut, netSalaire: c.net
+  };
+}
+
+/**
+ * EURL (ou SARL) à l'IS, gérant majoritaire : une part `r` du bénéfice finance
+ * sa rémunération et ses cotisations ; le reste, après IS, est distribué. La
+ * fraction des dividendes qui dépasse le seuil (part du capital, des primes et
+ * des comptes courants) supporte les cotisations des indépendants.
+ */
+export function eurlIS(B, r, foyer, capitalBase, tns, g) {
+  const ci = cotisationsIndependant(r * B, tns.b, tns.pass);
+  const charge = Math.max(r * B, ci.total);              // cotisations minimales dues même sans rémunération
+  const R = Math.max(0, r * B - ci.total);
+  const imposableRem = Math.max(0, charge - ci.deductibles);
+  const frais = g.deductionFraisProRemuneration && imposableRem > 0 ? deductionFraisPro(imposableRem) : 0;
+  const irRem = irSupplementaire(imposableRem - frais, foyer);
+  const restant = Math.max(0, B - charge);
+  const is = impotSocietes(restant).impot;
+  const D = restant - is;
+  const P = Math.max(0, D - g.seuilDividendesFraction * Math.max(0, capitalBase));
+  const cotDiv = P > 0 ? cotisationsIndependant(charge + P, tns.b, tns.pass).total - ci.total : 0;
+  const prelevementDiv = D * exiger("pfu_part_ir") + (g.psSurPartSoumise ? D : D - P) * exiger("ps_taux_standard");
+  return {
+    r, remuneration: R, cotisations: ci.total + cotDiv, cotisationsDividendes: cotDiv, is, dividendes: D,
+    partSoumise: P, prelevementDiv, ir: irRem, net: R - irRem + D - prelevementDiv - cotDiv,
+    lignesTns: ci.lignes, revenuGerant: R, chargeRemuneration: charge
+  };
+}
+
+/** Parcourt les répartitions de 0 à 100 % et garde la plus favorable au net. */
+export function meilleureRepartition(fn) {
+  let best = null;
+  const points = [];
+  for (let k = 0; k <= 100; k++) {
+    const x = fn(k / 100);
+    if (k % 25 === 0) points.push(x);
+    if (!best || x.net > best.net + 0.005) best = x;
+  }
+  return { meilleure: best, points };
+}
+
+/* Allocation chômage -------------------------------------------------- */
+
+/**
+ * ARE maintenue la première année et ARCE, pour un revenu d'activité annuel retenu.
+ * @param {object} c  { areMensuelle, moisRestants }
+ */
+export function chomage(c, revenuAnnuel, areP, arceP) {
+  const are = Math.max(0, c.areMensuelle), mois = Math.max(0, c.moisRestants);
+  const parMois = Math.max(0, are - areP.tauxDeduction * Math.max(0, revenuAnnuel) / 12);
+  return {
+    areMois: parMois,
+    arePremiereAnnee: parMois * Math.min(12, mois),
+    reliquat: are * mois,
+    arce: arceP ? arceP.part * are * mois : null
+  };
+}
 
 /**
  * Net en poche estimé, forme par forme, pour un bénéfice avant rémunération.
  * @param {object} o  categorie ("vente"|"services"|"bnc"), reglementee (bool),
- *                    ca, charges, foyer { autres, couple, enfants }
+ *   ca, charges, foyer { autres, couple, enfants }, capitalBase (capital, primes
+ *   et comptes courants), acre (bool), chomage { areMensuelle, moisRestants } | null
  */
 export function comparerNets(o) {
   const B = Math.max(0, o.ca - o.charges);
   const res = [];
+  const acre = o.acre ? acreParams() : null;
+  const tns = bareme("tns_cotisations");
+  const sal = bareme("assimile_salarie_cotisations");
+  const g = estUtilisable("eurl_is_gerant") ? exiger("eurl_is_gerant") : null;
 
   /* 1. Micro-entreprise : cotisations sur le CA, impôt sur le bénéfice forfaitaire. */
   const m = microEntreprise(o.categorie, o.ca, o.charges);
@@ -364,60 +463,108 @@ export function comparerNets(o) {
   else if (m.depasseSeuil) res.push(nonChiffre("micro", "Micro-entreprise", "plafond dépassé"));
   else {
     const ir = irSupplementaire(m.baseImposable, o.foyer);
-    res.push({
+    const x = {
       cle: "micro", nom: "Micro-entreprise", cotisations: m.cotisations, impots: ir,
       net: B - m.cotisations - ir,
       detail: [["Cotisations sur le chiffre d'affaires", m.cotisations],
                ["Impôt sur le revenu supplémentaire du foyer (barème)", ir]],
-      variante: m.versementLiberatoire === null ? null
-        : { libelle: "avec le versement libératoire, si vous y avez droit", net: B - m.cotisations - m.versementLiberatoire, impots: m.versementLiberatoire }
-    });
+      variantes: [],
+      revenuChomage: { ca: o.ca, caAbattu: m.baseImposable }
+    };
+    if (m.versementLiberatoire !== null) x.variantes.push(["Net avec le versement libératoire, si vous y avez droit", B - m.cotisations - m.versementLiberatoire]);
+    if (o.acre) x.variantes.push([ACRE, acre ? m.cotisations * (1 - acre.micro.facteurTaux) : null]);
+    res.push(x);
   }
 
   /* 2. Indépendant au réel : EI ou EURL à l'IR, tout le bénéfice prélevé. */
-  const tns = bareme("tns_cotisations");
-  if (o.reglementee) res.push(nonChiffre("independant", "Indépendant au réel (EI, EURL à l'IR)", "selon votre caisse"));
-  else if (!tns) res.push(nonChiffre("independant", "Indépendant au réel (EI, EURL à l'IR)", "à vérifier"));
+  const NOM_IND = "Indépendant au réel (EI, EURL à l'IR)";
+  if (o.reglementee) res.push(nonChiffre("independant", NOM_IND, "selon votre caisse"));
+  else if (!tns) res.push(nonChiffre("independant", NOM_IND, "à vérifier"));
   else {
     const c = cotisationsIndependant(B, tns.b, tns.pass);
     const ir = irSupplementaire(c.resultatFiscal, o.foyer);
+    const x = {
+      cle: "independant", nom: NOM_IND, cotisations: c.total, impots: ir, net: c.disponible - ir,
+      detail: [["Cotisations et contributions sociales", c.total], ["Impôt sur le revenu supplémentaire du foyer", ir]],
+      variantes: [], revenuChomage: { resultat: c.resultatFiscal }
+    };
+    if (o.acre) x.variantes.push([ACRE, acre
+      ? exonerationAcre(c.lignes, acre.nonMicro.lignesTns, facteurAcre(c.resultatFiscal, acre.nonMicro, tns.pass))
+      : null]);
+    res.push(x);
+  }
+
+  /* 3. EURL à l'IS : répartition entre rémunération et dividendes. */
+  const NOM_EURL = "EURL à l'IS, gérant majoritaire";
+  if (o.reglementee) res.push(nonChiffre("eurl_is", NOM_EURL, "selon votre caisse"));
+  else if (!tns || !g) res.push(nonChiffre("eurl_is", NOM_EURL, "à vérifier"));
+  else {
+    const rep = meilleureRepartition(r => eurlIS(B, r, o.foyer, o.capitalBase, tns, g));
+    const b = rep.meilleure;
     res.push({
-      cle: "independant", nom: "Indépendant au réel (EI, EURL à l'IR)", cotisations: c.total, impots: ir,
-      net: c.disponible - ir,
-      detail: [["Cotisations et contributions sociales", c.total],
-               ["Impôt sur le revenu supplémentaire du foyer", ir]],
-      lignes: c.lignes
+      cle: "eurl_is", nom: NOM_EURL, cotisations: b.cotisations, impots: b.ir + b.is + b.prelevementDiv, net: b.net,
+      repartition: rep, sousTitre: `${Math.round(b.r * 100)} % du bénéfice en rémunération`,
+      detail: [["Cotisations (rémunération et dividendes soumis)", b.cotisations], ["Impôt sur les sociétés", b.is],
+               ["Impôt et prélèvements sur les dividendes", b.prelevementDiv], ["Impôt sur le revenu sur la rémunération", b.ir]],
+      variantes: [], revenuChomage: { gerant: { nette: b.revenuGerant, avantCotisations: b.chargeRemuneration }, dividendes: b.dividendes }
     });
   }
 
-  /* 3. SASU, tout en salaire : le bénéfice finance le salaire et ses charges. */
-  const sal = bareme("assimile_salarie_cotisations");
+  /* 4. SASU : tout en salaire, tout en dividendes, et la meilleure répartition. */
   if (!sal) res.push(nonChiffre("salaire", "SASU, tout en salaire", "à vérifier"));
   else {
-    const c = salairePourBudget(B, sal.b, sal.pass);
-    const frais = deductionFraisPro(c.netImposableAvantFrais);
-    if (frais === null) res.push(nonChiffre("salaire", "SASU, tout en salaire", "à vérifier"));
-    else {
-      const ir = irSupplementaire(c.netImposableAvantFrais - frais, o.foyer);
-      res.push({
-        cle: "salaire", nom: "SASU, tout en salaire", cotisations: c.employeur + c.salarie, impots: ir,
-        net: c.net - ir,
-        detail: [["Salaire brut", c.brut], ["Cotisations patronales", c.employeur],
-                 ["Cotisations salariales", c.salarie], ["Impôt sur le revenu supplémentaire du foyer", ir]],
-        lignes: c.lignes
-      });
-    }
+    const x1 = sasuMixte(B, 1, o.foyer, sal);
+    const x = {
+      cle: "salaire", nom: "SASU, tout en salaire", cotisations: x1.cotisations, impots: x1.ir + x1.is + x1.prelevementDiv,
+      net: x1.net,
+      detail: [["Cotisations patronales et salariales", x1.cotisations],
+               ["Impôt sur le revenu supplémentaire du foyer", x1.ir]],
+      variantes: [], revenuChomage: { salaire: { brut: x1.revenuSalaire, net: x1.netSalaire } }
+    };
+    if (o.acre) x.variantes.push([ACRE, acre
+      ? exonerationAcre(x1.lignesSalaire, acre.nonMicro.lignesSalarie, facteurAcre(x1.brut, acre.nonMicro, sal.pass))
+      : null]);
+    res.push(x);
   }
-
-  /* 4. SASU, tout en dividendes : IS, puis PFU sur la totalité distribuée. */
   const is = impotSocietes(B);
   const pfu = exiger("pfu_global").standard;
   const dist = B - is.impot;
   res.push({
     cle: "dividendes", nom: "SASU, tout en dividendes", cotisations: 0, impots: is.impot + dist * pfu,
     net: dist * (1 - pfu),
-    detail: [["Impôt sur les sociétés", is.impot], ["Prélèvement forfaitaire unique", dist * pfu]]
+    detail: [["Impôt sur les sociétés", is.impot], ["Prélèvement forfaitaire unique", dist * pfu]],
+    variantes: [], revenuChomage: { dividendes: dist }
   });
+  if (sal) {
+    const rep = meilleureRepartition(r => sasuMixte(B, r, o.foyer, sal));
+    const b = rep.meilleure;
+    res.push({
+      cle: "sasu_mixte", nom: "SASU, meilleure répartition", cotisations: b.cotisations,
+      impots: b.ir + b.is + b.prelevementDiv, net: b.net, repartition: rep,
+      sousTitre: `${Math.round(b.r * 100)} % du bénéfice en salaire`,
+      detail: [["Cotisations sur le salaire", b.cotisations], ["Impôt sur les sociétés", b.is],
+               ["Prélèvement forfaitaire sur les dividendes", b.prelevementDiv], ["Impôt sur le revenu sur le salaire", b.ir]],
+      variantes: [], revenuChomage: { salaire: { brut: b.revenuSalaire, net: b.netSalaire }, dividendes: b.dividendes }
+    });
+  }
+
+  /* 5. Allocation chômage : ARE maintenue la première année, ou ARCE. */
+  if (o.chomage) {
+    const areP = estUtilisable("are_cumul") ? exiger("are_cumul") : null;
+    const arceP = estUtilisable("arce") ? exiger("arce") : null;
+    for (const x of res) {
+      if (x.net === null) continue;
+      if (!areP) { x.chomage = null; continue; }
+      const rr = areP.revenuRetenu, rc = x.revenuChomage;
+      let revenu = 0;
+      if (rc.ca !== undefined) revenu = rr.micro === "ca" ? rc.ca : rc.caAbattu;
+      if (rc.resultat !== undefined) revenu += rc.resultat;
+      if (rc.salaire) revenu += rc.salaire[rr.salaire];
+      if (rc.gerant) revenu += rc.gerant[rr.gerant];
+      if (rc.dividendes !== undefined && rr.dividendes) revenu += rc.dividendes;
+      x.chomage = { revenuRetenu: revenu, ...chomage(o.chomage, revenu, areP, arceP) };
+    }
+  }
   return res;
 }
 
