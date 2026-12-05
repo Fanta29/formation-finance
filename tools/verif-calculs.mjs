@@ -3,7 +3,7 @@
 import { impotRevenu, baremeIR, parts, dividendes, plusValueImmo, abattementIR, abattementPS,
   impotSocietes, societeDividendes, microEntreprise, cotisationsIndependant, cotisationsSalaire,
   salairePourBudget, irSupplementaire, sasuMixte, eurlIS, chomage, facteurAcre, montantLigne,
-  acreNonMicro, acreMicro } from "../assets/js/calculs.js";
+  acreNonMicro, acreMicro, comparerNets } from "../assets/js/calculs.js";
 import { orienter } from "../assets/js/statuts.js";
 import { exiger } from "../assets/js/params.js";
 
@@ -240,6 +240,20 @@ att("ARE maintenue, 2 100 € bruts (circulaire 2026-06, fiche 7 ex. 1)", chomag
 // Exemple 2 : « 675 € – (846 € x 0.70) = 675 € – 592,20 € = 82,80 € » ; 82,80 + 846 = 928,80 > 912,60 →
 // « L'ARE due est limitée à 66,60 € (912,60 € – 846 €) ».
 att("ARE maintenue, plafond du salaire de référence (circulaire 2026-06, fiche 7 ex. 2)", chomage({ areMensuelle: 675, moisRestants: 24, salaireAnterieur: 912.60 }, 846 * 12, areR, null).areMois, 66.60, 0.01);
+
+// Dividendes : seule la part soumise aux cotisations des indépendants réduit l'ARE ; ceux du
+// président de SAS n'en font pas partie. Source : circulaire Unédic n° 2026-06 du 1er septembre 2026,
+// fiche 8, p. 235, note 1 (« Cette mesure concerne uniquement l'assiette des cotisations et contributions
+// des assurés affiliés aux régimes des travailleurs indépendants »). SASU tout en dividendes, ARE 1 800 €,
+// 20 mois : revenu retenu 0, ARE entière 1 800 €/mois, 21 600 € la 1re année (= plafond 60 % × 36 000).
+{
+  const cn = comparerNets({ categorie: "services", reglementee: false, associes: false, ca: 60000, charges: 20000,
+    foyer: { autres: 0, couple: false, enfants: 0 }, capitalBase: 1000, acre: false,
+    chomage: { areMensuelle: 1800, moisRestants: 20, salaireAnterieur: 3500 } });
+  const dv = cn.find(x => x.cle === "dividendes").chomage;
+  att("ARE, SASU en dividendes : revenu retenu nul", dv.revenuRetenu, 0, 0.001);
+  att("ARE, SASU en dividendes : première année", dv.arePremiereAnnee, 21600, 0.01);
+}
 
 console.log("\n--- Indépendants et ACRE : paramètres du REGISTRE, montants publiés ---");
 const tnsR = exiger("tns_cotisations"), passR = exiger("pass_annuel"), acreR = exiger("acre");

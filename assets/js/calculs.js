@@ -574,7 +574,8 @@ export function comparerNets(o) {
       repartition: rep, sousTitre: `${Math.round(b.r * 100)} % du bénéfice en rémunération`,
       detail: [["Cotisations (rémunération et dividendes soumis)", b.cotisations], ["Impôt sur les sociétés", b.is],
                ["Impôt et prélèvements sur les dividendes", b.prelevementDiv], ["Impôt sur le revenu sur la rémunération", b.ir]],
-      variantes: [], revenuChomage: { gerant: { nette: b.revenuGerant, avantCotisations: b.chargeRemuneration }, dividendes: b.dividendes }
+      variantes: [], revenuChomage: { gerant: { nette: b.revenuGerant, avantCotisations: b.chargeRemuneration }, dividendes: b.dividendes,
+        dividendesSoumis: b.partSoumise }
     });
   }
 
@@ -603,7 +604,7 @@ export function comparerNets(o) {
     cle: "dividendes", nom: `${nomSA}, tout en dividendes`, cotisations: 0, impots: is.impot + dist * pfu,
     net: dist * (1 - pfu),
     detail: [["Impôt sur les sociétés", is.impot], ["Prélèvement forfaitaire unique", dist * pfu]],
-    variantes: [], revenuChomage: { dividendes: dist }
+    variantes: [], revenuChomage: { dividendes: dist, dividendesSoumis: 0 }
   });
   if (sal) {
     const rep = meilleureRepartition(r => sasuMixte(B, r, o.foyer, sal));
@@ -614,7 +615,8 @@ export function comparerNets(o) {
       sousTitre: `${Math.round(b.r * 100)} % du bénéfice en salaire`,
       detail: [["Cotisations sur le salaire", b.cotisations], ["Impôt sur les sociétés", b.is],
                ["Prélèvement forfaitaire sur les dividendes", b.prelevementDiv], ["Impôt sur le revenu sur le salaire", b.ir]],
-      variantes: [], revenuChomage: { salaire: { brut: b.revenuSalaire, net: b.netSalaire }, dividendes: b.dividendes }
+      variantes: [], revenuChomage: { salaire: { brut: b.revenuSalaire, net: b.netSalaire }, dividendes: b.dividendes,
+        dividendesSoumis: 0 }
     });
   }
 
@@ -636,7 +638,10 @@ export function comparerNets(o) {
       if (rc.resultat !== undefined) revenu += rc.resultat;
       if (rc.salaire) revenu += rc.salaire[rr.salaire];
       if (rc.gerant) revenu += rc.gerant[rr.gerant];
-      if (rc.dividendes !== undefined && rr.dividendes) revenu += rc.dividendes;
+      /* "partSoumise" : seule la fraction soumise aux cotisations des indépendants
+         (nulle pour les dividendes du président de SAS). */
+      if (rc.dividendes !== undefined && rr.dividendes)
+        revenu += rr.dividendes === "partSoumise" ? rc.dividendesSoumis : rc.dividendes;
       x.chomage = { revenuRetenu: revenu, ...chomage(o.chomage, revenu, areP, arceP) };
     }
   }
