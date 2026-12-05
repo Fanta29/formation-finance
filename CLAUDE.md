@@ -102,6 +102,7 @@ tools/audit.mjs               cohérence paramètres, données, références, cl
 tools/build-pdf.py            (re)génère les PDF depuis les fragments de cours
 tools/verif-calculs.mjs       contrôle des calculs contre des cas de référence
 tools/sources-officielles.mjs quelles sources ne sont pas encore officielles (§ 1.1)
+tools/params-cours.mjs        chiffres du cours reliés au registre : contrôle, réécriture
 tools/biais-longueur.mjs      la bonne réponse est-elle devinable à sa longueur ?
 tools/extract-qcm.js          extraction depuis l'ancien fichier HTML monolithique
 tools/build-cours.py          conversion du livre Word en fragments HTML
@@ -180,12 +181,23 @@ correspondante dans `data/cours/index.json`. Le fragment ne contient que le corp
 (`<p>`, `<h3>`, `<ul>`, `<aside class="encadre">`, `<div class="tbl"><table>`) — ni `<html>`
 ni titre de chapitre, qui sont injectés par `cours.js`.
 
-**Attention** : le texte du cours contient des chiffres fiscaux en dur, hérités du livre
-d'origine. Ils ne sont pas branchés sur `params.js`. À chaque changement de millésime, il
-faut donc aussi relire les chapitres concernés — au minimum le chapitre 8 (fiscalité des
-particuliers), 10 (retraite), 17 (immobilier) et 32 (patrimoine et transmission).
-Améliorer ce point est une évolution souhaitable : marquer ces valeurs dans le HTML pour
-qu'elles soient injectées depuis `params.js` au chargement.
+**Chiffres du cours reliés au registre.** Un chiffre du cours qui figure au registre est
+balisé dans le fragment :
+`<span data-param="pfu_global" data-chemin="standard" data-format="pct">31,4 %</span>`
+(formats `pct`, `eur`, `nombre`, `decimal` ; `data-decalage="1"` pour la borne basse d'une
+tranche ; `data-param="a+b"` pour une somme ; `data-calcul` quand le chiffre entre dans un
+exemple chiffré). `node tools/params-cours.mjs` vérifie que chaque chiffre balisé vaut ce que
+dit le registre ; ce contrôle est **bloquant** (branché sur `audit.mjs`). Au changement de
+millésime, `node tools/params-cours.mjs --ecrire` réécrit les chiffres balisés, puis liste les
+exemples `data-calcul` dont le résultat doit être **recalculé à la main** (§ 1.4) et rappelle de
+régénérer les PDF. Le texte reste écrit dans le fragment, et non injecté au chargement : sinon
+un taux changerait à l'écran sans que le résultat de l'exemple qui l'emploie suive, et les PDF
+divergeraient du site.
+
+Tout n'est pas balisé : les chiffres historiques (« de 17,2 % à 18,6 % »), les valeurs dérivées
+non réductibles à un paramètre et les chiffres absents du registre restent en texte simple.
+À chaque millésime, il faut donc encore relire les chapitres 8, 10, 17, 18, 20 et 32 et les
+synthèses. Quand tu ajoutes au cours un chiffre qui est au registre, balise-le.
 
 **Un simulateur** — la fonction de calcul va dans `calculs.js` (pure, sans DOM, lisant ses
 paramètres via `exiger()`), l'interface dans `outils.js`. Tout résultat doit être décomposé
