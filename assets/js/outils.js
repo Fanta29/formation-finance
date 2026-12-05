@@ -539,7 +539,9 @@ $("#st-go").onclick = () => {
         n'ouvre pas droit à l'assurance chômage. La « meilleure répartition » est celle qui maximise le
         net de l'année, sans tenir compte des droits sociaux ni de l'intérêt de laisser des bénéfices
         en réserve ; elle n'est pas une recommandation. L'ACRE n'est appliquée qu'aux formes « tout en
-        rémunération » et à la micro-entreprise${caisse
+        rémunération » et à la micro-entreprise ; pour un indépendant, le revenu comparé au plafond de
+        la sécurité sociale est pris égal au résultat fiscal, le texte ne précisant pas s'il s'entend
+        avant ou après l'abattement d'assiette de 26 %${caisse
           ? ". En société d'exercice libéral, une partie des dividendes peut supporter des cotisations"
           : ""}.`)}
       ${blocChomage}`;
