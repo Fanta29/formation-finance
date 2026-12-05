@@ -220,5 +220,33 @@ att("ARCE, 518 jours à 40 € (Unédic)", chomage({ areMensuelle: 40 * 518, moi
 // https://www.unedic.org/la-reglementation/fiches-thematiques/cumul-allocation-salaire
 att("ARE maintenue, 960 € et 600 € de revenus (Unédic)", chomage({ areMensuelle: 960, moisRestants: 24, salaireAnterieur: 0 }, 7200, areR, null).areMois, 540, 0.01);
 
+console.log("\n--- Indépendants et ACRE : paramètres du REGISTRE, montants publiés ---");
+const tnsR = exiger("tns_cotisations"), passR = exiger("pass_annuel"), acreR = exiger("acre");
+// Source : urssaf.fr, « Taux de cotisations - Artisan, commerçant et profession libérale non réglementée »
+// (mis à jour le 27 février 2026), rubrique « Vos cotisations minimales », métropole : montants minimaux annuels
+// 96 € (indemnités journalières), 967 € (retraite de base), 72 € (invalidité-décès), 120 € (formation
+// professionnelle, commerçant). Revenu nul : seules ces cotisations sont dues.
+// https://www.urssaf.fr/accueil/outils-documentation/taux-baremes/taux-cotisations-ac-plnr.html
+const tns0 = cotisationsIndependant(0, tnsR, passR).lignes;
+const ligne0 = lib => tns0.find(l => l.libelle === lib).montant;
+att("TNS, minimum indemnités journalières (URSSAF)", ligne0("Indemnités journalières"), 96, 0.5);
+att("TNS, minimum retraite de base (URSSAF)", ligne0("Retraite de base"), 967, 0.5);
+att("TNS, minimum invalidité-décès (URSSAF)", ligne0("Invalidité-décès"), 72, 0.5);
+att("TNS, formation professionnelle commerçant (URSSAF)", ligne0("Contribution à la formation professionnelle (commerçant)"), 120, 0.5);
+att("TNS, total à revenu nul (96 + 967 + 72 + 120)", cotisationsIndependant(0, tnsR, passR).total, 1255, 1);
+// Source : brochure pratique IR 2026, impots.gouv (p. 185) — abattement de 26 %, minimum 829 € et maximum
+// 61 230 € pour les revenus 2025 (PASS 2025 : 47 100 €, URSSAF). Abattement = bénéfice − assiette.
+// https://www.impots.gouv.fr/www2/fichiers/documentation/brochure/ir_2026/pdf_som/11-bis_decla_fusion_fisc_183a196.pdf
+const abat = (b, pass) => b - cotisationsIndependant(b, tnsR, pass).lignes.find(l => l.libelle === "Retraite de base").assiette;
+att("Abattement minimum, revenus 2025 (impots.gouv)", abat(2000, 47100), 829, 0.5);
+att("Abattement maximum, revenus 2025 (impots.gouv)", abat(400000, 47100), 61230, 0.5);
+// Source : autoentrepreneur.urssaf.fr, « L'essentiel du statut », taux ACRE pour les débuts d'activité à compter
+// du 1er juillet 2026 : 9,3 % (vente), 15,9 % (services BIC), 19,2 % (BNC).
+// https://www.autoentrepreneur.urssaf.fr/portail/accueil/sinformer-sur-le-statut/lessentiel-du-statut.html
+const mtR = exiger("micro_taux_cotisations");
+att("ACRE micro vente (URSSAF)", acreMicro(1000, mtR.vente, 0.71, acreR.micro, passR).tauxReduit * 100, 9.3, 1e-6);
+att("ACRE micro services BIC (URSSAF)", acreMicro(1000, mtR.services, 0.5, acreR.micro, passR).tauxReduit * 100, 15.9, 1e-6);
+att("ACRE micro BNC (URSSAF)", acreMicro(1000, mtR.bnc, 0.34, acreR.micro, passR).tauxReduit * 100, 19.2, 1e-6);
+
 console.log(ko === 0 ? "\nTOUS LES CONTRÔLES PASSENT\n" : `\n${ko} CONTRÔLE(S) EN ÉCHEC\n`);
 process.exit(ko === 0 ? 0 : 1);
