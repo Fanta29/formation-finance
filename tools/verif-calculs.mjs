@@ -74,9 +74,16 @@ att("Dividende brut pour 30 000 € nets", sd.brutNecessaire, 43731.78, 0.01);
 att("Net perçu", sd.net, 30000, 0.01);
 att("Bénéfice restant en société", sd.reserve, 35518.22, 0.01);
 att("Revenu hors d'atteinte détecté", societeDividendes(20000, 30000).suffisant ? 1 : 0, 0);
-// Tant que les paramètres micro sont « à vérifier », rien ne doit être chiffré.
-const mc = microEntreprise("services", 60000, 12000);
-att("Micro non chiffrée sans paramètre vérifié", [mc.seuil, mc.abattement, mc.cotisations].filter(x => x !== null).length, 0);
+// Régime micro — exemples publiés par service-public (vérifiés le 2026-12-05).
+// F23267 « Régime fiscal de la micro-entreprise » : vente, CA 175 000 € → bénéfice 50 750 € ;
+// prestation de services BIC, CA 65 000 € → 32 500 € ; activité libérale BNC, CA 65 000 € → 42 900 €.
+// https://entreprendre.service-public.gouv.fr/vosdroits/F23267
+att("Micro vente : base imposable (F23267)", microEntreprise("vente", 175000, 0).baseImposable, 50750, 0.01);
+att("Micro services BIC : base imposable (F23267)", microEntreprise("services", 65000, 0).baseImposable, 32500, 0.01);
+att("Micro BNC : base imposable (F23267)", microEntreprise("bnc", 65000, 0).baseImposable, 42900, 0.01);
+// F37353 « Régime micro-social » : CA mensuel de 3 500 € en vente → 3 500 × 12,3 % = 430,5 €.
+// https://entreprendre.service-public.gouv.fr/vosdroits/F37353
+att("Micro vente : cotisations sur 3 500 € (F37353)", microEntreprise("vente", 3500, 0).cotisations, 430.5, 0.01);
 const exclues = s => orienter(s).filter(f => f.verdict === "exclue").map(f => f.cle).sort().join(",");
 att("Seul : SARL et SAS exclues", exclues({ associes: false }) === "sarl,sas" ? 1 : 0, 1);
 att("À plusieurs : formes individuelles et unipersonnelles exclues",
