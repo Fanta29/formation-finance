@@ -2,7 +2,7 @@
    Stratégie : « network first » sur les données et les scripts (pour que la
    mise à jour des paramètres fiscaux se propage immédiatement), repli sur le
    cache si le réseau manque. */
-const VERSION = "ff-2026-12-05-a";
+const VERSION = "ff-2026-12-05-b";
 const SOCLE = [
   "./", "index.html", "cours.html", "qcm.html", "outils.html",
   "parametres.html", "mentions-legales.html",
